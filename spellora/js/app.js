@@ -1,0 +1,1144 @@
+/* ============================================================
+   Spellora — Main App Controller
+   ============================================================ */
+
+(() => {
+  const store = window.spelloraStore;
+  const audio = window.spelloraAudio;
+  const decks = SPELLORA_DECKS;
+  const words = SPELLORA_WORDS;
+  const deckMap = Object.fromEntries(decks.map((d) => [d.id, d]));
+
+  const EXAM_TIPS = [
+    'Spell first without hints to earn Clean Spell credit and faster mastery.',
+    'Watch for silent letters in words like “parliament”, “indict”, and “subtle”.',
+    'Use Slow 0.6× audio to hear unstressed middle vowels clearly.',
+    'Double consonant pairs are the #1 trap — check C/M/R/S before submitting.',
+    'In Word Bank, tap “Hide words” to turn the dictionary into a quick audio drill.',
+    'Missed words automatically return once later in your session to lock in memory.'
+  ];
+
+  const RING_CIRCUMFERENCE = 2 * Math.PI * 42; // 263.89
+
+  // App state
+  let currentTab = 'home';
+  let deferredInstallPrompt = null;
+  let toastTimer = null;
+
+  // Word bank filter state
+  let bankSearch = '';
+  let bankStatus = 'all';
+  let bankDeck = 'all';
+  let bankHideWords = false;
+  let bankFilteredWords = [];
+
+  // Practice session state
+  let session = {
+    active: false,
+    mode: 'smart',      // 'smart' | 'deck' | 'weak' | 'custom'
+    deckId: null,
+    queue: [],          // array of { word, isRetry }
+    index: 0,
+    totalOriginal: 0,
+    results: new Map(), // wordId -> { word, firstTryCorrect, usedHint, attempts }
+    requeuedIds: new Set(),
+    hintsUsed: new Set(),
+    answered: false,
+    currentItem: null
+  };
+
+  // DOM helper
+  const $ = (id) => document.getElementById(id);
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function showToast(msg, ms = 2400) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add('hidden'), ms);
+  }
+
+  function shuffle(arr) {
+    const copy = [...arr];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  // ============ Theme ============
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    const isDark = theme === 'dark';
+    $('theme-icon-moon').classList.toggle('hidden', isDark);
+    $('theme-icon-sun').classList.toggle('hidden', !isDark);
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', isDark ? '#0F131C' : '#3B4CCA');
+  }
+
+  function toggleTheme() {
+    const next = store.getSettings().theme === 'dark' ? 'light' : 'dark';
+    store.updateSetting('theme', next);
+    applyTheme(next);
+  }
+
+  // ============ Navigation ============
+  function switchTab(tab) {
+    currentTab = tab;
+    audio.stop();
+
+    document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach((n) => {
+      const active = n.dataset.tab === tab;
+      n.classList.toggle('active', active);
+      n.setAttribute('aria-current', active ? 'page' : 'false');
+    });
+
+    const shell = document.querySelector('.app-shell');
+
+    if (tab === 'practice') {
+      shell.classList.add('in-practice');
+      $('view-practice').classList.add('active');
+      if (!session.active) {
+        startSmartSession();
+      } else {
+        setTimeout(() => {
+          if (!session.answered) $('spell-input').focus();
+        }, 120);
+      }
+      return;
+    }
+
+    shell.classList.remove('in-practice');
+    $(`view-${tab}`).classList.add('active');
+    $('main-content').scrollTop = 0;
+
+    if (tab === 'home') renderHome();
+    if (tab === 'bank') renderBank();
+    if (tab === 'stats') renderStats();
+  }
+
+  // ============ Header & Home ============
+  function renderTopBar() {
+    $('streak-count').textContent = String(store.getStreak());
+  }
+
+  function renderHome() {
+    renderTopBar();
+    const settings = store.getSettings();
+    const today = store.getTodayProgress();
+    const counts = store.getCounts(words);
+    const accuracy = store.getAccuracy();
+
+    // Goal ring
+    const done = today.practiced;
+    const goal = settings.dailyGoal;
+    const pct = Math.min(1, done / goal);
+    const ring = $('goal-ring-fill');
+    ring.style.strokeDasharray = String(RING_CIRCUMFERENCE);
+    ring.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - pct));
+    ring.classList.toggle('complete', done >= goal);
+
+    $('goal-done').textContent = String(done);
+    $('goal-total').textContent = `/${goal}`;
+
+    if (done === 0) {
+      const user = store.getUser();
+      $('hero-heading').textContent = user
+        ? `Welcome back, ${user.name.split(' ')[0]}!`
+        : 'Ready to sharpen your spelling?';
+      $('hero-sub').textContent = `${words.length} curated exam & academic words waiting.`;
+      $('btn-start-daily-label').textContent = 'Start Listen & Spell';
+    } else if (done < goal) {
+      const left = goal - done;
+      $('hero-heading').textContent = `Nice pace — ${left} more to hit your goal.`;
+      $('hero-sub').textContent = `You’ve practiced ${done} word${done === 1 ? '' : 's'} today.`;
+      $('btn-start-daily-label').textContent = 'Continue Practice';
+    } else {
+      $('hero-heading').textContent = 'Daily goal achieved!';
+      $('hero-sub').textContent = 'Keep going or focus on a specific deck below.';
+      $('btn-start-daily-label').textContent = 'Practice Bonus Round';
+    }
+
+    // Weak words CTA
+    const weakBtn = $('btn-review-weak');
+    if (counts.weak > 0) {
+      weakBtn.classList.remove('hidden');
+      $('weak-count-home').textContent = String(counts.weak);
+    } else {
+      weakBtn.classList.add('hidden');
+    }
+
+    // Quick stats
+    $('home-mastered').textContent = String(counts.mastered);
+    $('home-accuracy').textContent = accuracy === null ? '—' : `${accuracy}%`;
+    $('home-due').textContent = String(counts.due);
+
+    // Decks
+    $('deck-total-label').textContent = `${decks.length} decks · ${words.length} words`;
+    const grid = $('deck-grid');
+    grid.innerHTML = decks.map((deck) => {
+      const deckWords = words.filter((w) => w.deck === deck.id);
+      const mastered = deckWords.filter((w) => store.getWordStatus(w.id) === 'mastered').length;
+      const attempted = deckWords.filter((w) => store.getWordProgress(w.id).attempts > 0).length;
+      const pctDeck = Math.round((mastered / deckWords.length) * 100);
+      return `
+        <button class="deck-card" data-deck="${deck.id}" type="button">
+          <div class="deck-icon" style="color:${deck.color}; background:${deck.bg};">${escapeHtml(deck.glyph)}</div>
+          <h4 class="deck-name">${escapeHtml(deck.name)}</h4>
+          <p class="deck-desc">${escapeHtml(deck.description)}</p>
+          <div class="deck-progress-wrap">
+            <div class="deck-progress-bar">
+              <div class="deck-progress-fill" style="width:${pctDeck}%; background:${deck.color};"></div>
+            </div>
+            <div class="deck-progress-text">
+              <span>${mastered}/${deckWords.length} mastered</span>
+              <span>${attempted > 0 ? `${pctDeck}%` : 'New'}</span>
+            </div>
+          </div>
+        </button>
+      `;
+    }).join('');
+
+    grid.querySelectorAll('.deck-card').forEach((card) => {
+      card.addEventListener('click', () => startDeckSession(card.dataset.deck));
+    });
+
+    // Rotating tip by day of year
+    const dayIdx = Math.floor(Date.now() / 86400000) % EXAM_TIPS.length;
+    $('daily-tip-text').textContent = EXAM_TIPS[dayIdx];
+  }
+
+  // ============ Session Builders ============
+  function buildPriorityPool(pool, limit) {
+    const dueWeak = [];
+    const unseen = [];
+    const learning = [];
+    const mastered = [];
+
+    for (const w of shuffle(pool)) {
+      const st = store.getWordStatus(w.id);
+      if (st === 'weak' || store.isDue(w.id)) dueWeak.push(w);
+      else if (st === 'new') unseen.push(w);
+      else if (st === 'learning') learning.push(w);
+      else mastered.push(w);
+    }
+
+    const ordered = [...dueWeak, ...unseen, ...learning, ...mastered];
+    return ordered.slice(0, Math.min(limit, ordered.length));
+  }
+
+  function beginSession(selectedWords, mode, deckId = null) {
+    if (!selectedWords.length) {
+      showToast('No words available for this session.');
+      return;
+    }
+
+    session = {
+      active: true,
+      mode,
+      deckId,
+      queue: selectedWords.map((word) => ({ word, isRetry: false })),
+      index: 0,
+      totalOriginal: selectedWords.length,
+      results: new Map(),
+      requeuedIds: new Set(),
+      hintsUsed: new Set(),
+      answered: false,
+      currentItem: null
+    };
+
+    $('practice-summary').classList.add('hidden');
+    $('practice-active').classList.remove('hidden');
+
+    if (currentTab !== 'practice') {
+      switchTab('practice');
+    } else {
+      document.querySelector('.app-shell').classList.add('in-practice');
+    }
+
+    loadCurrentCard();
+  }
+
+  function startSmartSession() {
+    const limit = store.getSettings().sessionSize;
+    beginSession(buildPriorityPool(words, limit), 'smart');
+  }
+
+  function startDeckSession(deckId) {
+    const deckWords = words.filter((w) => w.deck === deckId);
+    const limit = Math.min(store.getSettings().sessionSize, deckWords.length);
+    beginSession(buildPriorityPool(deckWords, limit), 'deck', deckId);
+  }
+
+  function startWeakSession() {
+    const weakWords = words.filter((w) => store.getWordStatus(w.id) === 'weak');
+    if (!weakWords.length) {
+      showToast('No weak words right now — nice work!');
+      return;
+    }
+    beginSession(shuffle(weakWords).slice(0, 15), 'weak');
+  }
+
+  // ============ Practice Card ============
+  function setSpeakerAnimating(isSpeaking) {
+    $('btn-speak-word').classList.toggle('speaking', isSpeaking);
+  }
+
+  function speakCurrentWord(rate = 0.92) {
+    const item = session.currentItem;
+    if (!item) return;
+    const accent = store.getSettings().accent;
+    const ok = audio.speak(item.word.word, {
+      accent,
+      rate,
+      onStateChange: setSpeakerAnimating
+    });
+    if (!ok) {
+      showToast('Speech synthesis is unavailable in this browser. Use the Definition/Sentence hints.');
+    }
+  }
+
+  function speakCurrentSentence() {
+    const item = session.currentItem;
+    if (!item) return;
+    const full = item.word.sentence.replace('_____', item.word.word);
+    const accent = store.getSettings().accent;
+    const ok = audio.speak(full, {
+      accent,
+      rate: 0.94,
+      onStateChange: setSpeakerAnimating
+    });
+    if (!ok) {
+      showToast('Speech synthesis is unavailable in this browser.');
+    }
+  }
+
+  function buildPattern(word) {
+    return word
+      .split('')
+      .map((ch, idx) => {
+        if (idx === 0) return ch;
+        if (idx === word.length - 1 && word.length >= 6) return ch;
+        return '_';
+      })
+      .join(' ');
+  }
+
+  function loadCurrentCard() {
+    if (session.index >= session.queue.length) {
+      showSessionSummary();
+      return;
+    }
+
+    const item = session.queue[session.index];
+    session.currentItem = item;
+    session.hintsUsed = new Set();
+    session.answered = false;
+
+    const w = item.word;
+    const deck = deckMap[w.deck];
+    const progress = store.getWordProgress(w.id);
+    const settings = store.getSettings();
+
+    // Header progress
+    const total = session.queue.length;
+    const pct = (session.index / total) * 100;
+    $('session-progress-fill').style.width = `${pct}%`;
+    $('session-progress-bar').setAttribute('aria-valuenow', String(Math.round(pct)));
+    $('session-counter').textContent = `${session.index + 1}/${total}`;
+
+    // Meta
+    $('practice-category').textContent = item.isRetry
+      ? `Retry · ${deck.name}`
+      : deck.name;
+    $('practice-difficulty').textContent = w.difficulty;
+    $('accent-badge').textContent = settings.accent === 'en-GB' ? 'UK' : 'US';
+
+    const bmBtn = $('practice-bookmark');
+    bmBtn.classList.toggle('active', Boolean(progress.bookmarked));
+
+    // Reset hints
+    document.querySelectorAll('.hint-chip').forEach((btn) => btn.classList.remove('used'));
+    $('hints-panel').innerHTML = '';
+    $('hints-panel').classList.add('hidden');
+
+    // Reset input & feedback
+    $('spell-form').classList.remove('hidden');
+    $('feedback-panel').classList.add('hidden');
+    $('feedback-panel').classList.remove('correct', 'wrong');
+    const input = $('spell-input');
+    input.value = '';
+    input.disabled = false;
+    $('btn-clear-input').classList.add('hidden');
+
+    // Scroll top & focus
+    $('main-content').scrollTop = 0;
+    setTimeout(() => input.focus(), 80);
+
+    // Auto pronounce
+    if (settings.autoSpeak) {
+      setTimeout(() => {
+        if (session.currentItem === item && !session.answered) {
+          speakCurrentWord(0.92);
+        }
+      }, 220);
+    }
+  }
+
+  function revealHint(type) {
+    if (!session.currentItem || session.answered) return;
+    const w = session.currentItem.word;
+
+    if (session.hintsUsed.has(type)) return;
+    session.hintsUsed.add(type);
+    $(`hint-btn-${type}`).classList.add('used');
+
+    const panel = $('hints-panel');
+    panel.classList.remove('hidden');
+
+    const row = document.createElement('div');
+    row.className = 'hint-item';
+
+    if (type === 'definition') {
+      row.innerHTML = `<span class="hint-label">Definition (${escapeHtml(w.pos)})</span>${escapeHtml(w.definition)}`;
+    } else if (type === 'sentence') {
+      row.innerHTML = `<span class="hint-label">In a sentence</span>“${escapeHtml(w.sentence)}”`;
+    } else if (type === 'pattern') {
+      const pattern = buildPattern(w.word);
+      row.innerHTML = `<span class="hint-label">Pattern (${w.word.length} letters)</span><span class="pattern-display">${escapeHtml(pattern)}</span>`;
+    } else if (type === 'tip') {
+      row.innerHTML = `<span class="hint-label">Memory tip</span>${escapeHtml(w.tip)}`;
+    }
+
+    panel.appendChild(row);
+  }
+
+  // ============ Letter-by-Letter Diff (LCS alignment) ============
+  function computeLetterDiff(attempt, target) {
+    const a = attempt.toLowerCase();
+    const b = target.toLowerCase();
+    const m = a.length;
+    const n = b.length;
+
+    // DP matrix for LCS length
+    const dp = Array.from({ length: m + 1 }, () => new Uint16Array(n + 1));
+    for (let i = m - 1; i >= 0; i--) {
+      for (let j = n - 1; j >= 0; j--) {
+        if (a[i] === b[j]) dp[i][j] = 1 + dp[i + 1][j + 1];
+        else dp[i][j] = Math.max(dp[i + 1][j], dp[i][j + 1]);
+      }
+    }
+
+    const tiles = [];
+    let i = 0;
+    let j = 0;
+    while (i < m && j < n) {
+      if (a[i] === b[j]) {
+        tiles.push({ ch: b[j], kind: 'ok' });
+        i += 1;
+        j += 1;
+      } else if (dp[i][j + 1] >= dp[i + 1][j]) {
+        tiles.push({ ch: b[j], kind: 'miss' });
+        j += 1;
+      } else {
+        tiles.push({ ch: a[i], kind: 'extra' });
+        i += 1;
+      }
+    }
+    while (j < n) {
+      tiles.push({ ch: b[j], kind: 'miss' });
+      j += 1;
+    }
+    while (i < m) {
+      tiles.push({ ch: a[i], kind: 'extra' });
+      i += 1;
+    }
+    return tiles;
+  }
+
+  // ============ Check Answer ============
+  function checkAnswer(skip = false) {
+    if (!session.currentItem || session.answered) return;
+
+    const inputEl = $('spell-input');
+    const raw = inputEl.value.trim();
+
+    if (!skip && !raw) {
+      const wrap = $('input-wrap');
+      wrap.classList.remove('shake');
+      void wrap.offsetWidth;
+      wrap.classList.add('shake');
+      inputEl.focus();
+      return;
+    }
+
+    const item = session.currentItem;
+    const w = item.word;
+    const settings = store.getSettings();
+    const cleaned = raw.toLowerCase().replace(/\s+/g, '');
+    const expected = w.word.toLowerCase();
+    const alternates = settings.allowVariants && Array.isArray(w.alternates)
+      ? w.alternates.map((alt) => alt.toLowerCase())
+      : [];
+
+    let isCorrect = false;
+    let matchedVariant = null;
+
+    if (!skip) {
+      if (cleaned === expected) {
+        isCorrect = true;
+      } else if (alternates.includes(cleaned)) {
+        isCorrect = true;
+        matchedVariant = cleaned;
+      }
+    }
+
+    const usedHint = session.hintsUsed.size > 0;
+    session.answered = true;
+    inputEl.disabled = true;
+
+    // Record spaced-repetition attempt (only count daily stats on original card, not in-session retry)
+    store.recordAttempt(w.id, isCorrect, usedHint, !item.isRetry);
+
+    // Track session summary per word
+    if (!session.results.has(w.id)) {
+      session.results.set(w.id, {
+        word: w,
+        firstTryCorrect: isCorrect,
+        usedHint,
+        attempts: 1
+      });
+    } else {
+      session.results.get(w.id).attempts += 1;
+    }
+
+    // Requeue once if wrong on first try
+    let requeued = false;
+    if (!isCorrect && !item.isRetry && !session.requeuedIds.has(w.id)) {
+      session.requeuedIds.add(w.id);
+      const insertAt = Math.min(session.queue.length, session.index + 3);
+      session.queue.splice(insertAt, 0, { word: w, isRetry: true });
+      requeued = true;
+    }
+
+    // Feedback audio chime
+    audio.playChime(isCorrect ? 'correct' : 'wrong', settings.soundEffects);
+
+    // Render feedback panel
+    $('spell-form').classList.add('hidden');
+    const panel = $('feedback-panel');
+    panel.classList.remove('hidden', 'correct', 'wrong');
+    panel.classList.add(isCorrect ? 'correct' : 'wrong');
+
+    $('feedback-icon').textContent = isCorrect ? '✓' : '✕';
+    if (isCorrect) {
+      $('feedback-title').textContent = usedHint ? 'Correct (with hint)' : 'Clean Spell!';
+    } else {
+      $('feedback-title').textContent = skip ? 'Word revealed' : 'Not quite right';
+    }
+
+    $('revealed-word').textContent = w.word;
+    $('revealed-phonetic').textContent = w.phonetic;
+    $('revealed-pos').textContent = w.pos;
+
+    const varNote = $('variant-note');
+    if (matchedVariant) {
+      varNote.textContent = `Accepted variant spelling “${matchedVariant}”.`;
+      varNote.classList.remove('hidden');
+    } else if (w.alternates && w.alternates.length) {
+      varNote.textContent = `Also accepted (UK/US): ${w.alternates.join(', ')}`;
+      varNote.classList.remove('hidden');
+    } else {
+      varNote.classList.add('hidden');
+    }
+
+    // Letter diff box
+    const diffBox = $('diff-box');
+    if (!isCorrect && !skip && cleaned) {
+      const tiles = computeLetterDiff(cleaned, expected);
+      $('diff-tiles').innerHTML = tiles
+        .map((t) => `<span class="diff-tile ${t.kind}">${escapeHtml(t.ch)}</span>`)
+        .join('');
+      diffBox.classList.remove('hidden');
+    } else {
+      diffBox.classList.add('hidden');
+    }
+
+    $('reveal-def').textContent = w.definition;
+    $('reveal-sentence').textContent = `“${w.sentence.replace('_____', w.word)}”`;
+    $('reveal-tip').textContent = `Tip: ${w.tip}`;
+
+    $('requeue-note').classList.toggle('hidden', !requeued);
+
+    const isLast = session.index + 1 >= session.queue.length;
+    $('btn-next-word').textContent = isLast ? 'View Summary →' : 'Next Word →';
+
+    // Keep progress bar updated immediately
+    const pct = ((session.index + 1) / session.queue.length) * 100;
+    $('session-progress-fill').style.width = `${pct}%`;
+
+    renderTopBar();
+  }
+
+  function advanceWord() {
+    if (!session.active) return;
+    audio.stop();
+    session.index += 1;
+    loadCurrentCard();
+  }
+
+  function showSessionSummary() {
+    session.active = false;
+    audio.playChime('complete', store.getSettings().soundEffects);
+
+    $('practice-active').classList.add('hidden');
+    $('practice-summary').classList.remove('hidden');
+    $('session-progress-fill').style.width = '100%';
+    $('session-counter').textContent = 'Done';
+
+    const items = Array.from(session.results.values());
+    const total = items.length;
+    const firstTryCorrect = items.filter((r) => r.firstTryCorrect).length;
+    const clean = items.filter((r) => r.firstTryCorrect && !r.usedHint).length;
+    const acc = total > 0 ? Math.round((firstTryCorrect / total) * 100) : 0;
+
+    $('sum-accuracy').textContent = `${acc}%`;
+    $('sum-correct').textContent = `${firstTryCorrect}/${total}`;
+    $('sum-clean').textContent = String(clean);
+
+    if (acc >= 90) {
+      $('summary-title').textContent = 'Outstanding precision!';
+      $('summary-sub').textContent = 'Your spelling recall is razor-sharp today.';
+    } else if (acc >= 70) {
+      $('summary-title').textContent = 'Solid session!';
+      $('summary-sub').textContent = 'Keep revisiting missed words to lock them in.';
+    } else {
+      $('summary-title').textContent = 'Good practice round!';
+      $('summary-sub').textContent = 'Every tough word gets easier on the next recall.';
+    }
+
+    $('summary-words').innerHTML = items.map((r) => `
+      <div class="sum-word-row">
+        <span class="sum-word-left">${escapeHtml(r.word.word)}</span>
+        <span class="sum-word-status ${r.firstTryCorrect ? 'ok' : 'miss'}">
+          ${r.firstTryCorrect ? (r.usedHint ? 'Hint used' : 'Clean') : 'Missed'}
+        </span>
+      </div>
+    `).join('');
+
+    const missedWords = items.filter((r) => !r.firstTryCorrect).map((r) => r.word);
+    const retryBtn = $('btn-retry-missed');
+    if (missedWords.length > 0) {
+      retryBtn.classList.remove('hidden');
+      retryBtn.textContent = `Practice Missed (${missedWords.length})`;
+      retryBtn.onclick = () => beginSession(missedWords, 'custom');
+    } else {
+      retryBtn.classList.add('hidden');
+    }
+  }
+
+  function exitPractice() {
+    audio.stop();
+    session.active = false;
+    switchTab('home');
+  }
+
+  // ============ Word Bank ============
+  function initBankDeckFilters() {
+    const container = $('bank-deck-filters');
+    const pills = [
+      `<button class="filter-pill filter-pill-sub active" data-deck="all">All decks</button>`,
+      ...decks.map(
+        (d) => `<button class="filter-pill filter-pill-sub" data-deck="${d.id}">${escapeHtml(d.name)}</button>`
+      )
+    ];
+    container.innerHTML = pills.join('');
+    container.querySelectorAll('.filter-pill-sub').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        bankDeck = btn.dataset.deck;
+        container.querySelectorAll('.filter-pill-sub').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderBank();
+      });
+    });
+  }
+
+  function getFilteredBankWords() {
+    const q = bankSearch.trim().toLowerCase();
+    return words.filter((w) => {
+      if (bankDeck !== 'all' && w.deck !== bankDeck) return false;
+      const st = store.getWordStatus(w.id);
+      const p = store.getWordProgress(w.id);
+      if (bankStatus === 'due' && !store.isDue(w.id)) return false;
+      if (bankStatus === 'weak' && st !== 'weak') return false;
+      if (bankStatus === 'bookmarked' && !p.bookmarked) return false;
+      if (bankStatus === 'mastered' && st !== 'mastered') return false;
+
+      if (q) {
+        const hay = `${w.word} ${w.definition} ${deckMap[w.deck].name}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderBank() {
+    bankFilteredWords = getFilteredBankWords();
+    $('bank-count').textContent = `${bankFilteredWords.length} word${bankFilteredWords.length === 1 ? '' : 's'}`;
+
+    const practiceFilteredBtn = $('btn-practice-filtered');
+    practiceFilteredBtn.classList.toggle('hidden', bankFilteredWords.length === 0);
+
+    const list = $('word-list');
+    if (!bankFilteredWords.length) {
+      list.innerHTML = `<div class="empty-state">No words match your current filter.</div>`;
+      return;
+    }
+
+    list.innerHTML = bankFilteredWords.map((w) => {
+      const p = store.getWordProgress(w.id);
+      const st = store.getWordStatus(w.id);
+      const deck = deckMap[w.deck];
+      const stLabel =
+        st === 'mastered' ? 'Mastered' :
+        st === 'weak' ? 'Weak' :
+        st === 'learning' ? 'Learning' : 'New';
+
+      return `
+        <div class="word-card">
+          <button class="word-play-btn" data-play="${w.id}" aria-label="Pronounce ${escapeHtml(w.word)}">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            </svg>
+          </button>
+          <div class="word-body">
+            <div class="word-top">
+              <span class="word-title ${bankHideWords ? 'blurred' : ''}" data-peek>${escapeHtml(w.word)}</span>
+              <span class="word-phonetic">${escapeHtml(w.phonetic)}</span>
+            </div>
+            <p class="word-def">${escapeHtml(w.definition)}</p>
+            <div class="word-tags">
+              <span class="status-dot-pill ${st}">${stLabel}</span>
+              <span class="status-dot-pill">${escapeHtml(deck.name)}</span>
+            </div>
+          </div>
+          <button class="bookmark-btn ${p.bookmarked ? 'active' : ''}" data-bm="${w.id}" aria-label="Bookmark word">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+            </svg>
+          </button>
+        </div>
+      `;
+    }).join('');
+
+    list.querySelectorAll('[data-play]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const w = words.find((x) => x.id === btn.dataset.play);
+        if (w) audio.speak(w.word, { accent: store.getSettings().accent, rate: 0.9 });
+      });
+    });
+
+    list.querySelectorAll('[data-bm]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const active = store.toggleBookmark(btn.dataset.bm);
+        btn.classList.toggle('active', active);
+        if (bankStatus === 'bookmarked' && !active) renderBank();
+      });
+    });
+
+    list.querySelectorAll('[data-peek]').forEach((el) => {
+      el.addEventListener('click', () => {
+        if (bankHideWords) el.classList.toggle('peek');
+      });
+    });
+  }
+
+  // ============ Stats & Settings ============
+  function renderStats() {
+    renderTopBar();
+    const counts = store.getCounts(words);
+    const acc = store.getAccuracy();
+    const settings = store.getSettings();
+
+    $('stat-streak').textContent = String(store.getStreak());
+    $('stat-mastered').textContent = String(counts.mastered);
+    $('stat-accuracy').textContent = acc === null ? '—' : `${acc}%`;
+    $('stat-total').textContent = String(store.state.totals.attempts);
+
+    // 7-day chart
+    const days = store.getLast7Days();
+    const weekTotal = days.reduce((s, d) => s + d.practiced, 0);
+    const maxVal = Math.max(settings.dailyGoal, ...days.map((d) => d.practiced), 1);
+    $('week-total-label').textContent = `${weekTotal} word${weekTotal === 1 ? '' : 's'}`;
+
+    $('week-chart').innerHTML = days.map((d) => {
+      const h = d.practiced > 0 ? Math.max(8, Math.round((d.practiced / maxVal) * 100)) : 0;
+      return `
+        <div class="bar-col ${d.isToday ? 'today' : ''}">
+          <span class="bar-val">${d.practiced || ''}</span>
+          <div class="bar-track">
+            <div class="bar-fill" style="height:${h}%"></div>
+          </div>
+          <span class="bar-day">${d.label}</span>
+        </div>
+      `;
+    }).join('');
+
+    // Deck mastery bars
+    $('mastery-list').innerHTML = decks.map((deck) => {
+      const deckWords = words.filter((w) => w.deck === deck.id);
+      const mastered = deckWords.filter((w) => store.getWordStatus(w.id) === 'mastered').length;
+      const pct = Math.round((mastered / deckWords.length) * 100);
+      return `
+        <div class="mastery-row">
+          <div class="mastery-row-top">
+            <span>${escapeHtml(deck.name)}</span>
+            <span>${mastered}/${deckWords.length} · ${pct}%</span>
+          </div>
+          <div class="mastery-track">
+            <div class="mastery-fill" style="width:${pct}%; background:${deck.color};"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    // Sync settings UI
+    document.querySelectorAll('[data-accent]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.accent === settings.accent);
+    });
+    $('setting-daily-goal').value = String(settings.dailyGoal);
+    $('setting-session-size').value = String(settings.sessionSize);
+    $('setting-auto-speak').checked = settings.autoSpeak;
+    $('setting-sound-fx').checked = settings.soundEffects;
+    $('setting-variants').checked = settings.allowVariants;
+
+    // Sync account row
+    const user = store.getUser();
+    if (user) {
+      $('account-name-label').textContent = user.name;
+      $('account-email-label').textContent = user.email;
+      $('btn-account-action').textContent = 'Sign Out';
+    } else {
+      $('account-name-label').textContent = 'Guest Learner';
+      $('account-email-label').textContent = 'Progress stored locally on this device';
+      $('btn-account-action').textContent = 'Log In';
+    }
+  }
+
+  // ============ Wire Events ============
+  function bindEvents() {
+    // Scroll shadow on header
+    $('main-content').addEventListener('scroll', (e) => {
+      $('top-bar').classList.toggle('scrolled', e.target.scrollTop > 6);
+    });
+
+    // Bottom navigation
+    document.querySelectorAll('.nav-item').forEach((item) => {
+      item.addEventListener('click', () => switchTab(item.dataset.tab));
+    });
+
+    // Theme
+    $('theme-toggle').addEventListener('click', toggleTheme);
+
+    // Home actions
+    $('btn-start-daily').addEventListener('click', startSmartSession);
+    $('btn-review-weak').addEventListener('click', startWeakSession);
+
+    // Practice controls
+    $('btn-exit-practice').addEventListener('click', exitPractice);
+    $('btn-speak-word').addEventListener('click', () => speakCurrentWord(0.92));
+    $('btn-speak-slow').addEventListener('click', () => speakCurrentWord(0.6));
+    $('btn-speak-sentence').addEventListener('click', speakCurrentSentence);
+    $('btn-spell-aloud').addEventListener('click', () => {
+      if (session.currentItem) {
+        audio.spellAloud(session.currentItem.word.word, {
+          accent: store.getSettings().accent,
+          onStateChange: setSpeakerAnimating
+        });
+      }
+    });
+
+    $('practice-bookmark').addEventListener('click', () => {
+      if (!session.currentItem) return;
+      const active = store.toggleBookmark(session.currentItem.word.id);
+      $('practice-bookmark').classList.toggle('active', active);
+      showToast(active ? 'Saved to bookmarks' : 'Removed from bookmarks', 1600);
+    });
+
+    document.querySelectorAll('.hint-chip').forEach((btn) => {
+      btn.addEventListener('click', () => revealHint(btn.dataset.hint));
+    });
+
+    const input = $('spell-input');
+    input.addEventListener('input', () => {
+      $('btn-clear-input').classList.toggle('hidden', !input.value);
+    });
+    $('btn-clear-input').addEventListener('click', () => {
+      input.value = '';
+      $('btn-clear-input').classList.add('hidden');
+      input.focus();
+    });
+
+    $('spell-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      checkAnswer(false);
+    });
+    $('btn-skip-word').addEventListener('click', () => checkAnswer(true));
+    $('btn-next-word').addEventListener('click', advanceWord);
+
+    // Summary actions
+    $('btn-practice-again').addEventListener('click', () => {
+      if (session.mode === 'deck' && session.deckId) {
+        startDeckSession(session.deckId);
+      } else {
+        startSmartSession();
+      }
+    });
+    $('btn-summary-home').addEventListener('click', () => switchTab('home'));
+
+    // Global keyboard shortcuts during practice
+    document.addEventListener('keydown', (e) => {
+      if (currentTab !== 'practice' || !session.active) return;
+      if (e.ctrlKey && e.code === 'Space') {
+        e.preventDefault();
+        speakCurrentWord(0.92);
+      } else if (e.key === 'Enter' && session.answered && !$('feedback-panel').classList.contains('hidden')) {
+        e.preventDefault();
+        advanceWord();
+      }
+    });
+
+    // Bank controls
+    $('bank-search').addEventListener('input', (e) => {
+      bankSearch = e.target.value;
+      renderBank();
+    });
+
+    $('btn-toggle-blur').addEventListener('click', () => {
+      bankHideWords = !bankHideWords;
+      const btn = $('btn-toggle-blur');
+      btn.classList.toggle('active', bankHideWords);
+      btn.textContent = bankHideWords ? 'Show words' : 'Hide words';
+      renderBank();
+    });
+
+    document.querySelectorAll('#bank-status-filters .filter-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        bankStatus = btn.dataset.filter;
+        document.querySelectorAll('#bank-status-filters .filter-pill').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderBank();
+      });
+    });
+
+    $('btn-practice-filtered').addEventListener('click', () => {
+      if (bankFilteredWords.length) {
+        beginSession(shuffle(bankFilteredWords).slice(0, 15), 'custom');
+      }
+    });
+
+    // Settings
+    document.querySelectorAll('[data-accent]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        store.updateSetting('accent', btn.dataset.accent);
+        document.querySelectorAll('[data-accent]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        showToast(`Accent set to ${btn.dataset.accent === 'en-GB' ? 'British (UK)' : 'American (US)'}`);
+      });
+    });
+
+    $('setting-daily-goal').addEventListener('change', (e) => {
+      store.updateSetting('dailyGoal', Number(e.target.value));
+      renderStats();
+    });
+
+    $('setting-session-size').addEventListener('change', (e) => {
+      store.updateSetting('sessionSize', Number(e.target.value));
+    });
+
+    $('setting-auto-speak').addEventListener('change', (e) => {
+      store.updateSetting('autoSpeak', e.target.checked);
+    });
+
+    $('setting-sound-fx').addEventListener('change', (e) => {
+      store.updateSetting('soundEffects', e.target.checked);
+    });
+
+    $('setting-variants').addEventListener('change', (e) => {
+      store.updateSetting('allowVariants', e.target.checked);
+    });
+
+    // Welcome screen & login modal
+    $('btn-welcome-start').addEventListener('click', () => {
+      store.completeOnboarding();
+      hideWelcome();
+      renderHome();
+    });
+
+    $('btn-welcome-login').addEventListener('click', openLoginModal);
+
+    $('btn-account-action').addEventListener('click', () => {
+      if (store.getUser()) {
+        store.signOut();
+        showToast('Signed out.');
+        showWelcome();
+      } else {
+        openLoginModal();
+      }
+    });
+
+    $('login-close').addEventListener('click', closeLoginModal);
+    $('login-cancel').addEventListener('click', closeLoginModal);
+    $('login-backdrop').addEventListener('click', (e) => {
+      if (e.target === $('login-backdrop')) closeLoginModal();
+    });
+
+    $('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = $('login-name').value.trim();
+      const email = $('login-email').value.trim();
+      const errEl = $('login-error');
+
+      if (!name) {
+        errEl.textContent = 'Please enter your name.';
+        errEl.classList.remove('hidden');
+        $('login-name').focus();
+        return;
+      }
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        errEl.textContent = 'Please enter a valid email address.';
+        errEl.classList.remove('hidden');
+        $('login-email').focus();
+        return;
+      }
+
+      errEl.classList.add('hidden');
+      const user = store.signIn({ name, email });
+      closeLoginModal();
+      hideWelcome();
+      renderHome();
+      if (currentTab === 'stats') renderStats();
+      showToast(`Welcome, ${user.name.split(' ')[0]}!`);
+    });
+
+    // Reset modal
+    $('btn-reset-progress').addEventListener('click', () => {
+      $('modal-backdrop').classList.remove('hidden');
+    });
+    $('modal-cancel').addEventListener('click', () => {
+      $('modal-backdrop').classList.add('hidden');
+    });
+    $('modal-backdrop').addEventListener('click', (e) => {
+      if (e.target === $('modal-backdrop')) $('modal-backdrop').classList.add('hidden');
+    });
+    $('modal-confirm').addEventListener('click', () => {
+      store.reset();
+      $('modal-backdrop').classList.add('hidden');
+      renderStats();
+      showToast('Progress cleared.');
+    });
+
+    // PWA install prompt
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      $('install-row').classList.remove('hidden');
+    });
+
+    $('btn-install-app').addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      $('install-row').classList.add('hidden');
+    });
+  }
+
+  // ============ Welcome & Login ============
+  function showWelcome() {
+    const el = $('welcome-screen');
+    el.classList.remove('hidden', 'exit');
+  }
+
+  function hideWelcome() {
+    const el = $('welcome-screen');
+    if (el.classList.contains('hidden')) return;
+    el.classList.add('exit');
+    setTimeout(() => {
+      el.classList.add('hidden');
+      el.classList.remove('exit');
+    }, 360);
+  }
+
+  function openLoginModal() {
+    const existing = store.getUser();
+    $('login-name').value = existing ? existing.name : '';
+    $('login-email').value = existing ? existing.email : '';
+    $('login-error').classList.add('hidden');
+    $('login-backdrop').classList.remove('hidden');
+    setTimeout(() => $('login-name').focus(), 60);
+  }
+
+  function closeLoginModal() {
+    $('login-backdrop').classList.add('hidden');
+  }
+
+  // ============ Splash Screen ============
+  function initSplash() {
+    const splash = $('splash-screen');
+    if (!splash) {
+      if (!store.isOnboarded()) showWelcome();
+      return;
+    }
+
+    // Prepare welcome screen behind splash so transition is seamless
+    if (!store.isOnboarded()) {
+      showWelcome();
+    }
+
+    let dismissed = false;
+    let timer = null;
+
+    const dismiss = () => {
+      if (dismissed) return;
+      dismissed = true;
+      clearTimeout(timer);
+      document.removeEventListener('keydown', dismiss);
+      splash.classList.add('exit');
+      setTimeout(() => {
+        splash.remove();
+      }, 520);
+    };
+
+    timer = setTimeout(dismiss, 2450);
+    splash.addEventListener('click', dismiss, { once: true });
+    document.addEventListener('keydown', dismiss);
+  }
+
+  // ============ Init ============
+  function init() {
+    applyTheme(store.getSettings().theme);
+    initBankDeckFilters();
+    bindEvents();
+    renderHome();
+    initSplash();
+
+    // Register service worker for offline PWA support
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();

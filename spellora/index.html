@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#3B4CCA" />
+  <meta name="description" content="Spellora — Exam & academic English spelling practice with audio pronunciation, smart hints, and spaced repetition." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Spellora" />
+  <title>Spellora — English Spelling Practice</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Splash Screen -->
+    <div class="splash-screen" id="splash-screen" role="status" aria-label="Loading Spellora">
+      <div class="splash-bg-orb splash-orb-1" aria-hidden="true"></div>
+      <div class="splash-bg-orb splash-orb-2" aria-hidden="true"></div>
+      <div class="splash-bg-orb splash-orb-3" aria-hidden="true"></div>
+
+      <div class="splash-content">
+        <div class="splash-logo-wrap" aria-hidden="true">
+          <span class="splash-wave splash-wave-1"></span>
+          <span class="splash-wave splash-wave-2"></span>
+          <div class="splash-logo-badge">
+            <svg class="splash-logo-svg" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="splashGold" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#FEF08A"/>
+                  <stop offset="100%" stop-color="#F59E0B"/>
+                </linearGradient>
+              </defs>
+              <circle cx="60" cy="60" r="46" stroke="rgba(255,255,255,0.16)" stroke-width="1.5"/>
+              <text x="58" y="84" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="74" font-weight="700" fill="#FFFFFF">S</text>
+              <circle cx="88" cy="31" r="6.5" fill="url(#splashGold)"/>
+              <path d="M97 24 Q105 31 97 38" stroke="#FDE68A" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+            </svg>
+          </div>
+        </div>
+
+        <h1 class="splash-wordmark">Spellora</h1>
+
+        <p class="splash-tagline" aria-label="Learn, Practice, Spell">
+          <span class="splash-hl splash-hl-1">Learn</span><span class="splash-comma">,</span>
+          <span class="splash-hl splash-hl-2">Practice</span><span class="splash-comma">,</span>
+          <span class="splash-hl splash-hl-3">Spell</span>
+        </p>
+
+        <div class="splash-loader" aria-hidden="true">
+          <div class="splash-loader-fill"></div>
+        </div>
+      </div>
+
+      <p class="splash-hint">Tap anywhere to start</p>
+    </div>
+
+    <!-- Welcome / Onboarding Screen -->
+    <div class="welcome-screen hidden" id="welcome-screen" aria-label="Welcome to Spellora">
+      <div class="welcome-scroll">
+        <div class="welcome-top">
+          <div class="brand">
+            <div class="brand-mark" aria-hidden="true">S</div>
+            <div>
+              <span class="brand-name">Spellora</span>
+              <p class="welcome-mini-tag">Learn, Practice, Spell</p>
+            </div>
+          </div>
+          <span class="badge">Exam Prep</span>
+        </div>
+
+        <div class="welcome-hero">
+          <h2 class="welcome-title">Why daily spelling practice matters</h2>
+          <p class="welcome-subtitle">Build sharper English accuracy through quick, audio-first sessions tailored for exams and academic writing.</p>
+        </div>
+
+        <div class="benefit-list">
+          <div class="benefit-card">
+            <div class="benefit-icon b-indigo" aria-hidden="true">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2a7 7 0 0 1 7 7c0 3-1.8 5.2-3.5 6.8-.6.6-1 1.4-1 2.2H9.5c0-.8-.4-1.6-1-2.2C6.8 14.2 5 12 5 9a7 7 0 0 1 7-7z"/>
+                <line x1="9" y1="21" x2="15" y2="21"/>
+              </svg>
+            </div>
+            <div>
+              <h3>Stronger Memory &amp; Recall</h3>
+              <p>Typing words from sound engages active recall, locking in spelling patterns far better than passive reading.</p>
+            </div>
+          </div>
+
+          <div class="benefit-card">
+            <div class="benefit-icon b-teal" aria-hidden="true">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+                <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+              </svg>
+            </div>
+            <div>
+              <h3>Higher Exam &amp; Essay Scores</h3>
+              <p>Eliminate costly spelling slips in IELTS, SAT, GRE, and formal assignments with curated high-value word banks.</p>
+            </div>
+          </div>
+
+          <div class="benefit-card">
+            <div class="benefit-icon b-amber" aria-hidden="true">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+              </svg>
+            </div>
+            <div>
+              <h3>Sound-to-Spelling Mastery</h3>
+              <p>Hear US &amp; UK pronunciation, slow 0.6× breakdowns, and instant letter-by-letter feedback on every mistake.</p>
+            </div>
+          </div>
+
+          <div class="benefit-card">
+            <div class="benefit-icon b-rose" aria-hidden="true">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+              </svg>
+            </div>
+            <div>
+              <h3>Smart Progress Tracking</h3>
+              <p>Daily streaks, weak-word retries, and spaced repetition bring back tricky words right before you forget them.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="welcome-footer">
+        <button class="btn btn-primary btn-block" id="btn-welcome-start" type="button">Get Started</button>
+        <button class="btn btn-outline btn-block" id="btn-welcome-login" type="button">Log In</button>
+        <p class="welcome-note">Works 100% offline · Progress saved on this device</p>
+      </div>
+    </div>
+
+    <!-- Top Header (shown on Home, Bank, Stats) -->
+    <header class="top-bar" id="top-bar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">S</div>
+        <div>
+          <h1 class="brand-name">Spellora</h1>
+          <p class="brand-sub" id="header-subtitle">Academic Spelling Studio</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <div class="streak-pill" id="streak-pill" title="Daily practice streak">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M13.5 2.1c.2 2.4-.7 4.4-2.1 6-1.4-1.2-2.2-2.8-2.4-4.5-2.6 2-4.5 5.1-4.5 8.6 0 4.6 3.6 8.3 8 8.3s8-3.7 8-8.3c0-4.3-2.9-8-7-10.1zm-.9 15.9c-1.8 0-3.2-1.4-3.2-3.2 0-1.2.6-2.4 1.8-3.2.2 1 .8 1.9 1.6 2.4.7-.7 1.1-1.6 1.1-2.6 1.2 1 1.9 2.2 1.9 3.4 0 1.8-1.4 3.2-3.2 3.2z"/>
+          </svg>
+          <span id="streak-count">0</span>
+        </div>
+        <button class="icon-btn" id="theme-toggle" aria-label="Toggle dark mode" title="Toggle theme">
+          <svg class="icon" id="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+          <svg class="icon hidden" id="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="1" x2="12" y2="3"/>
+            <line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/>
+            <line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Viewport -->
+    <main class="main-content" id="main-content">
+
+      <!-- ============ HOME VIEW ============ -->
+      <section class="view active" id="view-home" aria-label="Home">
+        <!-- Daily Goal Card -->
+        <div class="hero-card">
+          <div class="hero-card-body">
+            <div class="goal-ring-wrap">
+              <svg class="goal-ring" viewBox="0 0 100 100" aria-hidden="true">
+                <circle class="goal-ring-bg" cx="50" cy="50" r="42" />
+                <circle class="goal-ring-fill" id="goal-ring-fill" cx="50" cy="50" r="42" />
+              </svg>
+              <div class="goal-ring-text">
+                <span class="goal-done" id="goal-done">0</span>
+                <span class="goal-total" id="goal-total">/10</span>
+              </div>
+            </div>
+            <div class="hero-copy">
+              <p class="eyebrow">Daily Goal</p>
+              <h2 id="hero-heading">Ready to sharpen your spelling?</h2>
+              <p class="hero-sub" id="hero-sub">90 curated exam &amp; academic words waiting.</p>
+            </div>
+          </div>
+          <div class="hero-actions">
+            <button class="btn btn-primary btn-block" id="btn-start-daily">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <polygon points="6 4 20 12 6 20 6 4"/>
+              </svg>
+              <span id="btn-start-daily-label">Start Listen &amp; Spell</span>
+            </button>
+            <button class="btn btn-soft hidden" id="btn-review-weak">
+              Review Weak (<span id="weak-count-home">0</span>)
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Focus Row -->
+        <div class="quick-stats-row">
+          <div class="mini-stat">
+            <span class="mini-stat-value" id="home-mastered">0</span>
+            <span class="mini-stat-label">Mastered</span>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-stat-value" id="home-accuracy">—</span>
+            <span class="mini-stat-label">Accuracy</span>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-stat-value" id="home-due">0</span>
+            <span class="mini-stat-label">Due Review</span>
+          </div>
+        </div>
+
+        <!-- Decks Section -->
+        <div class="section-header">
+          <h3 class="section-title">Word Decks</h3>
+          <span class="section-meta" id="deck-total-label">6 decks · 90 words</span>
+        </div>
+        <div class="deck-grid" id="deck-grid">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Quick Tips Banner -->
+        <div class="tip-banner" id="tip-banner">
+          <div class="tip-icon" aria-hidden="true">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 18h6"/>
+              <path d="M10 22h4"/>
+              <path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/>
+            </svg>
+          </div>
+          <div>
+            <p class="tip-title">Exam tip</p>
+            <p class="tip-text" id="daily-tip-text">Spell first without hints to earn Clean Spell credit and faster mastery.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ PRACTICE VIEW ============ -->
+      <section class="view" id="view-practice" aria-label="Listen and Spell Practice">
+        <div class="practice-header">
+          <button class="icon-btn" id="btn-exit-practice" aria-label="Exit session">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="session-progress-bar">
+            <div class="progress-fill" id="session-progress-fill"></div>
+          </div>
+          <span class="progress-label" id="session-counter">1/10</span>
+        </div>
+
+        <!-- Active Question Card -->
+        <div class="practice-card" id="practice-active">
+          <div class="practice-meta">
+            <span class="badge" id="practice-category">Common Demons</span>
+            <div class="meta-right">
+              <span class="badge badge-subtle" id="practice-difficulty">Hard</span>
+              <button class="bookmark-btn" id="practice-bookmark" aria-label="Bookmark word" title="Bookmark word">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Audio Hero -->
+          <div class="audio-stage">
+            <button class="speaker-btn" id="btn-speak-word" aria-label="Listen to word">
+              <span class="speaker-ring" aria-hidden="true"></span>
+              <svg class="speaker-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+              </svg>
+              <span class="eq-bars" aria-hidden="true">
+                <span></span><span></span><span></span><span></span>
+              </span>
+            </button>
+            <p class="audio-caption">Tap to hear the word · <span id="accent-badge">US</span></p>
+            <div class="audio-controls">
+              <button class="chip-btn" id="btn-speak-slow">
+                <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"/>
+                  <polyline points="12 6 12 12 16 14"/>
+                </svg>
+                Slow 0.6×
+              </button>
+              <button class="chip-btn" id="btn-speak-sentence">
+                <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                </svg>
+                In sentence
+              </button>
+            </div>
+          </div>
+
+          <!-- Hint Toggles -->
+          <div class="hint-bar" role="group" aria-label="Hints">
+            <button class="hint-chip" data-hint="definition" id="hint-btn-definition">Definition</button>
+            <button class="hint-chip" data-hint="sentence" id="hint-btn-sentence">Sentence</button>
+            <button class="hint-chip" data-hint="pattern" id="hint-btn-pattern">Pattern</button>
+            <button class="hint-chip" data-hint="tip" id="hint-btn-tip">Tip</button>
+          </div>
+
+          <!-- Revealed Hints Area -->
+          <div class="hints-panel hidden" id="hints-panel"></div>
+
+          <!-- Answer Form -->
+          <form class="spell-form" id="spell-form" autocomplete="off">
+            <label for="spell-input" class="sr-only">Type the spelling of the word</label>
+            <div class="input-wrap" id="input-wrap">
+              <input
+                type="text"
+                id="spell-input"
+                class="spell-input"
+                placeholder="Type what you hear…"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck="false"
+                enterkeyhint="done"
+                inputmode="text"
+              />
+              <button type="button" class="clear-input-btn hidden" id="btn-clear-input" aria-label="Clear input">×</button>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary btn-block" id="btn-check-answer">Check Spelling</button>
+              <button type="button" class="btn btn-ghost" id="btn-skip-word">I don't know — Reveal</button>
+            </div>
+          </form>
+
+          <!-- Feedback Panel (shown after checking) -->
+          <div class="feedback-panel hidden" id="feedback-panel" aria-live="polite">
+            <div class="feedback-header">
+              <div class="feedback-badge" id="feedback-badge">
+                <span id="feedback-icon">✓</span>
+                <span id="feedback-title">Correct!</span>
+              </div>
+              <button class="chip-btn" id="btn-spell-aloud" title="Hear letters spelled aloud">Spell aloud</button>
+            </div>
+
+            <div class="word-reveal">
+              <div class="revealed-word" id="revealed-word">accommodate</div>
+              <div class="revealed-meta">
+                <span id="revealed-phonetic">/əˈkɒm.ə.deɪt/</span>
+                <span>·</span>
+                <span id="revealed-pos">verb</span>
+              </div>
+              <div class="variant-note hidden" id="variant-note"></div>
+            </div>
+
+            <!-- Letter-by-letter diff (shown when wrong) -->
+            <div class="diff-box hidden" id="diff-box">
+              <p class="diff-label">Letter comparison</p>
+              <div class="diff-tiles" id="diff-tiles"></div>
+              <p class="diff-legend">
+                <span><i class="dot dot-ok"></i>Match</span>
+                <span><i class="dot dot-miss"></i>Missing</span>
+                <span><i class="dot dot-extra"></i>Extra / Wrong</span>
+              </p>
+            </div>
+
+            <div class="reveal-details">
+              <p class="reveal-def" id="reveal-def"></p>
+              <p class="reveal-sentence" id="reveal-sentence"></p>
+              <p class="reveal-tip" id="reveal-tip"></p>
+            </div>
+
+            <div class="feedback-footer">
+              <span class="requeue-note hidden" id="requeue-note">We'll ask this word again in this session.</span>
+              <button type="button" class="btn btn-primary btn-block" id="btn-next-word">Next Word →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Session Summary Card -->
+        <div class="summary-card hidden" id="practice-summary">
+          <div class="summary-icon" id="summary-emoji" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+              <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+              <path d="M4 22h16"/>
+              <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+              <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+              <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+            </svg>
+          </div>
+          <h2 id="summary-title">Session Complete!</h2>
+          <p class="summary-sub" id="summary-sub">Great focus today.</p>
+
+          <div class="summary-stats">
+            <div class="summary-stat">
+              <span class="summary-stat-val" id="sum-accuracy">0%</span>
+              <span class="summary-stat-lbl">Accuracy</span>
+            </div>
+            <div class="summary-stat">
+              <span class="summary-stat-val" id="sum-correct">0/10</span>
+              <span class="summary-stat-lbl">First Try</span>
+            </div>
+            <div class="summary-stat">
+              <span class="summary-stat-val" id="sum-clean">0</span>
+              <span class="summary-stat-lbl">Clean Spells</span>
+            </div>
+          </div>
+
+          <div class="summary-words" id="summary-words"></div>
+
+          <div class="summary-actions">
+            <button class="btn btn-primary btn-block hidden" id="btn-retry-missed">Practice Missed Words</button>
+            <button class="btn btn-primary btn-block" id="btn-practice-again">New Session</button>
+            <button class="btn btn-soft btn-block" id="btn-summary-home">Back to Home</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ WORD BANK VIEW ============ -->
+      <section class="view" id="view-bank" aria-label="Word Bank">
+        <div class="bank-controls">
+          <div class="search-wrap">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input type="search" id="bank-search" class="search-input" placeholder="Search words or definitions…" />
+          </div>
+          <button class="chip-btn" id="btn-toggle-blur" title="Hide words to self-test">
+            Hide words
+          </button>
+        </div>
+
+        <div class="filter-scroll" id="bank-status-filters">
+          <button class="filter-pill active" data-filter="all">All</button>
+          <button class="filter-pill" data-filter="due">Due</button>
+          <button class="filter-pill" data-filter="weak">Weak</button>
+          <button class="filter-pill" data-filter="bookmarked">Bookmarked</button>
+          <button class="filter-pill" data-filter="mastered">Mastered</button>
+        </div>
+
+        <div class="filter-scroll filter-scroll-sm" id="bank-deck-filters">
+          <!-- Populated by JS -->
+        </div>
+
+        <div class="bank-summary">
+          <span id="bank-count">90 words</span>
+          <button class="text-link hidden" id="btn-practice-filtered">Practice these →</button>
+        </div>
+
+        <div class="word-list" id="word-list">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <!-- ============ STATS & SETTINGS VIEW ============ -->
+      <section class="view" id="view-stats" aria-label="Statistics and Settings">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-value" id="stat-streak">0</span>
+            <span class="stat-label">Day Streak</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value" id="stat-mastered">0</span>
+            <span class="stat-label">Mastered</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value" id="stat-accuracy">—</span>
+            <span class="stat-label">Accuracy</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value" id="stat-total">0</span>
+            <span class="stat-label">Attempts</span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Last 7 Days</h3>
+            <span class="section-meta" id="week-total-label">0 words</span>
+          </div>
+          <div class="bar-chart" id="week-chart" aria-label="7 day practice history">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Deck Mastery</h3>
+          </div>
+          <div class="mastery-list" id="mastery-list">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Preferences</h3>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <p class="setting-name">Pronunciation accent</p>
+              <p class="setting-desc">Voice used for spoken words</p>
+            </div>
+            <div class="segmented" role="group" aria-label="Accent">
+              <button class="seg-btn active" data-accent="en-US">US</button>
+              <button class="seg-btn" data-accent="en-GB">UK</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <p class="setting-name">Daily goal</p>
+              <p class="setting-desc">Words practiced per day</p>
+            </div>
+            <select id="setting-daily-goal" class="select-input" aria-label="Daily goal">
+              <option value="5">5 words</option>
+              <option value="10">10 words</option>
+              <option value="15">15 words</option>
+              <option value="20">20 words</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <p class="setting-name">Session length</p>
+              <p class="setting-desc">Words per practice round</p>
+            </div>
+            <select id="setting-session-size" class="select-input" aria-label="Session length">
+              <option value="5">5 words</option>
+              <option value="10">10 words</option>
+              <option value="15">15 words</option>
+            </select>
+          </div>
+
+          <label class="setting-row toggle-row">
+            <div>
+              <p class="setting-name">Auto-pronounce words</p>
+              <p class="setting-desc">Speak each word when it appears</p>
+            </div>
+            <input type="checkbox" id="setting-auto-speak" class="toggle-input" checked />
+            <span class="toggle-switch" aria-hidden="true"></span>
+          </label>
+
+          <label class="setting-row toggle-row">
+            <div>
+              <p class="setting-name">Sound feedback</p>
+              <p class="setting-desc">Subtle chimes for right &amp; wrong</p>
+            </div>
+            <input type="checkbox" id="setting-sound-fx" class="toggle-input" checked />
+            <span class="toggle-switch" aria-hidden="true"></span>
+          </label>
+
+          <label class="setting-row toggle-row">
+            <div>
+              <p class="setting-name">Accept US/UK variants</p>
+              <p class="setting-desc">e.g., maneuver / manoeuvre</p>
+            </div>
+            <input type="checkbox" id="setting-variants" class="toggle-input" checked />
+            <span class="toggle-switch" aria-hidden="true"></span>
+          </label>
+
+          <div class="setting-row hidden" id="install-row">
+            <div>
+              <p class="setting-name">Install Spellora</p>
+              <p class="setting-desc">Add to home screen for offline use</p>
+            </div>
+            <button class="btn btn-primary btn-sm" id="btn-install-app">Install</button>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <p class="setting-name" id="account-name-label">Guest Learner</p>
+              <p class="setting-desc" id="account-email-label">Progress stored locally on this device</p>
+            </div>
+            <button class="btn btn-soft btn-sm" id="btn-account-action" type="button">Log In</button>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <p class="setting-name">Reset progress</p>
+              <p class="setting-desc">Clear all stats and mastery history</p>
+            </div>
+            <button class="btn btn-danger-outline btn-sm" id="btn-reset-progress">Reset</button>
+          </div>
+        </div>
+
+        <p class="app-footer">Spellora v1.0 · Works 100% offline</p>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Navigation -->
+    <nav class="bottom-nav" id="bottom-nav" aria-label="Primary navigation">
+      <button class="nav-item active" data-tab="home" aria-current="page">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+          <polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+        <span>Home</span>
+      </button>
+      <button class="nav-item" data-tab="practice">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+          <line x1="12" y1="19" x2="12" y2="23"/>
+          <line x1="8" y1="23" x2="16" y2="23"/>
+        </svg>
+        <span>Practice</span>
+      </button>
+      <button class="nav-item" data-tab="bank">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+        </svg>
+        <span>Words</span>
+      </button>
+      <button class="nav-item" data-tab="stats">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="20" x2="18" y2="10"/>
+          <line x1="12" y1="20" x2="12" y2="4"/>
+          <line x1="6" y1="20" x2="6" y2="14"/>
+        </svg>
+        <span>Stats</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Login Modal -->
+  <div class="modal-backdrop hidden" id="login-backdrop" role="dialog" aria-modal="true" aria-labelledby="login-title">
+    <div class="modal-card login-card">
+      <div class="login-head">
+        <div class="login-mark" aria-hidden="true">S</div>
+        <div>
+          <h3 id="login-title">Log in to Spellora</h3>
+          <p class="login-sub">Personalize your spelling profile locally.</p>
+        </div>
+        <button type="button" class="icon-btn modal-close-btn" id="login-close" aria-label="Close login">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <form class="login-form" id="login-form" novalidate>
+        <div class="field-group">
+          <label for="login-name" class="field-label">Your name</label>
+          <input type="text" id="login-name" class="field-input" placeholder="e.g., Kavin" autocomplete="name" required />
+        </div>
+        <div class="field-group">
+          <label for="login-email" class="field-label">Email address</label>
+          <input type="email" id="login-email" class="field-input" placeholder="you@example.com" autocomplete="email" required />
+        </div>
+        <p class="field-error hidden" id="login-error"></p>
+        <p class="login-privacy">Offline mode: your profile stays on this device and is never sent to a server.</p>
+        <div class="login-actions">
+          <button type="submit" class="btn btn-primary btn-block">Continue to Spellora</button>
+          <button type="button" class="btn btn-ghost btn-block" id="login-cancel">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div class="modal-backdrop hidden" id="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <h3 id="modal-title">Reset all progress?</h3>
+      <p id="modal-message">This will erase your streak, stats, bookmarks, and word mastery history on this device.</p>
+      <div class="modal-actions">
+        <button class="btn btn-soft" id="modal-cancel">Cancel</button>
+        <button class="btn btn-danger" id="modal-confirm">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/words.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
