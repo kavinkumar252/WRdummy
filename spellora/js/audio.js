@@ -50,6 +50,8 @@ class SpelloraAudio {
   }
 
   stop() {
+    const cb = this.speakingCallback;
+    this.speakingCallback = null;
     if (this.synth) {
       try {
         this.synth.cancel();
@@ -57,8 +59,8 @@ class SpelloraAudio {
         // Ignore
       }
     }
-    if (this.speakingCallback) {
-      this.speakingCallback(false);
+    if (cb) {
+      cb(false);
     }
   }
 

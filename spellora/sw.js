@@ -1,10 +1,11 @@
-const CACHE_NAME = 'spellora-v6';
+const CACHE_NAME = 'spellora-v7';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './manifest.webmanifest',
   './js/words.js',
+  './js/alphabet.js',
   './js/storage.js',
   './js/audio.js',
   './js/app.js',

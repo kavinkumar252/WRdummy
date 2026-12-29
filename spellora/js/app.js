@@ -7,6 +7,7 @@
   const audio = window.spelloraAudio;
   const decks = SPELLORA_DECKS;
   const words = SPELLORA_WORDS;
+  const alphabet = SPELLORA_ALPHABET;
   const deckMap = Object.fromEntries(decks.map((d) => [d.id, d]));
 
   const EXAM_TIPS = [
@@ -27,6 +28,12 @@
 
   // Home category filter state
   let homeCatFilter = 'all';
+
+  // Alphabet learning state
+  let alphaFilter = 'all';
+  let alphaSelected = 'A';
+  let alphaTourRunning = false;
+  let alphaTourTimer = null;
 
   // Word bank filter state
   let bankSearch = '';
@@ -97,6 +104,7 @@
   // ============ Navigation ============
   function switchTab(tab) {
     currentTab = tab;
+    stopAlphabetTour();
     audio.stop();
 
     document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
@@ -126,6 +134,7 @@
     $('main-content').scrollTop = 0;
 
     if (tab === 'home') renderHome();
+    if (tab === 'alphabet') renderAlphabet();
     if (tab === 'bank') renderBank();
     if (tab === 'stats') renderStats();
   }
@@ -235,6 +244,9 @@
     $('home-mastered').textContent = String(counts.mastered);
     $('home-accuracy').textContent = accuracy === null ? '—' : `${accuracy}%`;
     $('home-clean-spells').textContent = String(store.state.totals.cleanSpells);
+
+    // Alphabet progress shortcut badge
+    $('home-alpha-progress').textContent = `${store.getLearnedLetters().length}/${alphabet.length}`;
 
     // Skill Levels (Beginner / Intermediate / Advanced)
     const levelDecks = decks.filter((d) => d.group === 'level');
@@ -763,6 +775,153 @@
     switchTab('home');
   }
 
+  // ============ Alphabet Learning Section ============
+  function getSelectedAlpha() {
+    return alphabet.find((a) => a.letter === alphaSelected) || alphabet[0];
+  }
+
+  function renderAlphabet() {
+    const learnedCount = store.getLearnedLetters().length;
+    const pct = Math.round((learnedCount / alphabet.length) * 100);
+    $('alpha-progress-text').textContent = `${learnedCount} of ${alphabet.length} letters learned`;
+    $('alpha-progress-fill').style.width = `${pct}%`;
+
+    const entry = getSelectedAlpha();
+    const idx = alphabet.findIndex((a) => a.letter === entry.letter);
+    const isVowel = entry.type === 'vowel';
+    const isLearned = store.isLetterLearned(entry.letter);
+
+    $('alpha-big-tile').classList.toggle('vowel', isVowel);
+    $('alpha-upper').textContent = entry.letter;
+    $('alpha-lower').textContent = entry.lower;
+
+    const badge = $('alpha-type-badge');
+    badge.textContent = isVowel ? 'Vowel' : 'Consonant';
+    badge.classList.toggle('vowel', isVowel);
+
+    $('alpha-index-badge').textContent = `${idx + 1} / ${alphabet.length}`;
+    $('alpha-ipa').textContent = entry.ipa;
+    $('alpha-phonetic-name').textContent = `“${entry.phoneticName}”`;
+    $('alpha-sound-guide').textContent = entry.soundGuide;
+    $('alpha-tip-text').textContent = entry.tip;
+
+    const exWrap = $('alpha-examples');
+    exWrap.innerHTML = entry.examples.map((ex) => `
+      <button type="button" class="alpha-ex-card" data-ex-word="${escapeHtml(ex.word)}" aria-label="Hear ${escapeHtml(ex.word)}">
+        <span class="alpha-ex-word">${escapeHtml(ex.word)}</span>
+        <span class="alpha-ex-ipa">${escapeHtml(ex.phonetic)}</span>
+        <span class="alpha-ex-sound">${escapeHtml(ex.sound)}</span>
+      </button>
+    `).join('');
+
+    exWrap.querySelectorAll('[data-ex-word]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ok = audio.speak(btn.dataset.exWord, { accent: store.getSettings().accent, rate: 0.88 });
+        if (!ok) showToast('Speech synthesis unavailable in this browser.');
+      });
+    });
+
+    const learnedBtn = $('btn-alpha-learned');
+    learnedBtn.classList.toggle('learned', isLearned);
+    learnedBtn.textContent = isLearned ? '✓ Learned' : 'Mark Learned';
+
+    $('btn-alpha-prev').disabled = idx === 0;
+    $('btn-alpha-next').disabled = idx === alphabet.length - 1;
+
+    renderAlphabetGrid();
+  }
+
+  function renderAlphabetGrid() {
+    const filtered = alphabet.filter((item) => {
+      if (alphaFilter === 'vowel') return item.type === 'vowel';
+      if (alphaFilter === 'consonant') return item.type === 'consonant';
+      if (alphaFilter === 'unlearned') return !store.isLetterLearned(item.letter);
+      return true;
+    });
+
+    const grid = $('alpha-grid');
+    if (!filtered.length) {
+      grid.innerHTML = `<div class="deck-empty" style="grid-column:1/-1;">All 26 letters marked learned!</div>`;
+      return;
+    }
+
+    grid.innerHTML = filtered.map((item) => {
+      const isVowel = item.type === 'vowel';
+      const isActive = item.letter === alphaSelected;
+      const isLearned = store.isLetterLearned(item.letter);
+      return `
+        <button type="button" class="alpha-tile ${isVowel ? 'vowel' : ''} ${isActive ? 'active' : ''}" data-alpha="${item.letter}" aria-label="Letter ${item.letter}">
+          ${isVowel && !isLearned ? '<span class="alpha-tile-vowel-dot" aria-hidden="true"></span>' : ''}
+          ${isLearned ? '<span class="alpha-tile-check" aria-hidden="true">✓</span>' : ''}
+          <span class="alpha-tile-main">${item.letter}${item.lower}</span>
+          <span class="alpha-tile-sub">${escapeHtml(item.phoneticName.split(' ')[0])}</span>
+        </button>
+      `;
+    }).join('');
+
+    grid.querySelectorAll('[data-alpha]').forEach((tile) => {
+      tile.addEventListener('click', () => {
+        stopAlphabetTour();
+        alphaSelected = tile.dataset.alpha;
+        renderAlphabet();
+        audio.speak(alphaSelected, { accent: store.getSettings().accent, rate: 0.85 });
+      });
+    });
+  }
+
+  function stepAlphabet(delta) {
+    stopAlphabetTour();
+    const idx = alphabet.findIndex((a) => a.letter === alphaSelected);
+    const nextIdx = Math.max(0, Math.min(alphabet.length - 1, idx + delta));
+    alphaSelected = alphabet[nextIdx].letter;
+    renderAlphabet();
+    audio.speak(alphaSelected, { accent: store.getSettings().accent, rate: 0.85 });
+  }
+
+  function stopAlphabetTour() {
+    alphaTourRunning = false;
+    clearTimeout(alphaTourTimer);
+    alphaTourTimer = null;
+    const lbl = $('btn-play-az-label');
+    if (lbl) lbl.textContent = 'Play A–Z';
+  }
+
+  function startAlphabetTour() {
+    if (!audio.isSupported()) {
+      showToast('Speech synthesis is unavailable in this browser.');
+      return;
+    }
+    alphaTourRunning = true;
+    $('btn-play-az-label').textContent = 'Stop';
+    let idx = 0;
+
+    const playNext = () => {
+      if (!alphaTourRunning || idx >= alphabet.length) {
+        stopAlphabetTour();
+        return;
+      }
+      const currentIdx = idx;
+      let advanced = false;
+      const entry = alphabet[currentIdx];
+      alphaSelected = entry.letter;
+      renderAlphabet();
+      const firstEx = entry.examples[0].word;
+      audio.speak(`${entry.letter}. For ${firstEx}.`, {
+        accent: store.getSettings().accent,
+        rate: 0.9,
+        onStateChange: (speaking) => {
+          if (!speaking && !advanced && alphaTourRunning) {
+            advanced = true;
+            idx = currentIdx + 1;
+            alphaTourTimer = setTimeout(playNext, 350);
+          }
+        }
+      });
+    };
+
+    playNext();
+  }
+
   // ============ Word Bank ============
   function initBankDeckFilters() {
     const container = $('bank-deck-filters');
@@ -963,7 +1122,44 @@
 
     // Home actions
     $('home-avatar-btn').addEventListener('click', () => switchTab('stats'));
+    $('btn-open-alphabet').addEventListener('click', () => switchTab('alphabet'));
     $('btn-start-daily').addEventListener('click', startSmartSession);
+
+    // Alphabet view actions
+    $('btn-alpha-say').addEventListener('click', () => {
+      const entry = getSelectedAlpha();
+      const ok = audio.speak(entry.letter, { accent: store.getSettings().accent, rate: 0.85 });
+      if (!ok) showToast('Speech synthesis unavailable in this browser.');
+    });
+
+    $('btn-alpha-sound').addEventListener('click', () => {
+      const entry = getSelectedAlpha();
+      const ok = audio.speak(entry.spokenText, { accent: store.getSettings().accent, rate: 0.88 });
+      if (!ok) showToast('Speech synthesis unavailable in this browser.');
+    });
+
+    $('btn-alpha-prev').addEventListener('click', () => stepAlphabet(-1));
+    $('btn-alpha-next').addEventListener('click', () => stepAlphabet(1));
+
+    $('btn-alpha-learned').addEventListener('click', () => {
+      const nowLearned = store.toggleLetterLearned(alphaSelected);
+      renderAlphabet();
+      showToast(nowLearned ? `Marked “${alphaSelected}” as learned` : `Unmarked “${alphaSelected}”`, 1500);
+    });
+
+    $('btn-play-az').addEventListener('click', () => {
+      if (alphaTourRunning) stopAlphabetTour();
+      else startAlphabetTour();
+    });
+
+    document.querySelectorAll('#alpha-filters [data-alpha-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        alphaFilter = btn.dataset.alphaFilter;
+        document.querySelectorAll('#alpha-filters [data-alpha-filter]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderAlphabetGrid();
+      });
+    });
     $('btn-review-weak').addEventListener('click', startWeakSession);
 
     $('btn-focus-due').addEventListener('click', () => {

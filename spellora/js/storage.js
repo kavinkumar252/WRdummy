@@ -56,6 +56,7 @@ function createEmptyState() {
     accounts: {},   // email -> { name, email, passwordHash, createdAt }
     settings: { ...DEFAULT_SETTINGS },
     words: {},      // wordId -> { attempts, correct, streak, intervalDays, nextReview, lastWrong, bookmarked, cleanCount }
+    learnedLetters: [], // ['A', 'B', ...]
     dailyLog: {},   // 'YYYY-MM-DD' -> { practiced, correct }
     totals: {
       attempts: 0,
@@ -82,6 +83,7 @@ class SpelloraStore {
         accounts: parsed.accounts || {},
         settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) },
         words: parsed.words || {},
+        learnedLetters: Array.isArray(parsed.learnedLetters) ? parsed.learnedLetters : [],
         dailyLog: parsed.dailyLog || {},
         totals: {
           attempts: parsed.totals?.attempts || 0,
@@ -186,6 +188,23 @@ class SpelloraStore {
     this.state.user = null;
     this.state.onboarded = false;
     this.save();
+  }
+
+  getLearnedLetters() {
+    return this.state.learnedLetters || [];
+  }
+
+  isLetterLearned(letter) {
+    return this.getLearnedLetters().includes(letter);
+  }
+
+  toggleLetterLearned(letter) {
+    const list = new Set(this.getLearnedLetters());
+    if (list.has(letter)) list.delete(letter);
+    else list.add(letter);
+    this.state.learnedLetters = Array.from(list).sort();
+    this.save();
+    return list.has(letter);
   }
 
   getSettings() {
