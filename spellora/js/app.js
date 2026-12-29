@@ -45,6 +45,7 @@
   let bankPlayAllTimer = null;
 
   // Practice session state
+  let exerciseMode = 'listen'; // 'listen' | 'missing'
   let session = {
     active: false,
     mode: 'smart',      // 'smart' | 'deck' | 'weak' | 'custom'
@@ -56,7 +57,8 @@
     requeuedIds: new Set(),
     hintsUsed: new Set(),
     answered: false,
-    currentItem: null
+    currentItem: null,
+    missingIndices: []
   };
 
   // DOM helper
@@ -464,6 +466,143 @@
       .join(' ');
   }
 
+  // Pick smart, tricky letters to hide (vowels, doubled letters, middle chars)
+  function buildMissingIndices(word, difficulty = 'Medium') {
+    const lower = word.toLowerCase();
+    const len = lower.length;
+    if (len <= 3) return [len - 1];
+
+    let targetCount = 2;
+    if (len >= 6 && len <= 8) targetCount = difficulty === 'Easy' ? 2 : 3;
+    else if (len >= 9 && len <= 11) targetCount = difficulty === 'Easy' ? 3 : 4;
+    else if (len >= 12) targetCount = 5;
+
+    const scored = [];
+    for (let i = 1; i < len; i++) {
+      const ch = lower[i];
+      let score = 0;
+      if ('aeiou'.includes(ch)) score += 3;
+      if (i > 0 && lower[i - 1] === ch) score += 5; // Double consonant/vowel trap!
+      if (i + 1 < len && lower[i + 1] === ch) score += 4;
+      if (i >= 1 && i < len - 1) score += 2; // Prefer middle letters
+      if ('cghknpqsw'.includes(ch)) score += 1; // Common silent/tricky consonants
+      score += Math.random() * 1.6; // Slight variety across replays
+      scored.push({ i, score });
+    }
+
+    scored.sort((a, b) => b.score - a.score);
+    const chosen = scored.slice(0, Math.min(targetCount, scored.length)).map((x) => x.i);
+    chosen.sort((a, b) => a - b);
+    return chosen;
+  }
+
+  function syncModeTabsUI() {
+    const isListen = exerciseMode === 'listen';
+    $('mode-tab-listen').classList.toggle('active', isListen);
+    $('mode-tab-listen').setAttribute('aria-selected', String(isListen));
+    $('mode-tab-missing').classList.toggle('active', !isListen);
+    $('mode-tab-missing').setAttribute('aria-selected', String(!isListen));
+    $('hint-btn-pattern').classList.toggle('hidden', !isListen);
+    $('hint-btn-definition').classList.toggle('hidden', !isListen);
+  }
+
+  function renderMissingLetters(w) {
+    session.missingIndices = buildMissingIndices(w.word, w.difficulty);
+    const missingSet = new Set(session.missingIndices);
+
+    $('missing-pos').textContent = w.pos;
+    $('missing-def').textContent = w.definition;
+    $('missing-instruction').textContent =
+      `Fill in the ${session.missingIndices.length} missing letter${session.missingIndices.length === 1 ? '' : 's'}`;
+
+    const container = $('missing-tiles');
+    container.innerHTML = w.word
+      .split('')
+      .map((ch, idx) => {
+        if (!missingSet.has(idx)) {
+          return `<span class="ml-tile ml-tile-given" aria-hidden="true">${escapeHtml(ch)}</span>`;
+        }
+        return `<input
+          type="text"
+          class="ml-tile ml-tile-input"
+          data-ml-idx="${idx}"
+          maxlength="1"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+          inputmode="text"
+          aria-label="Missing letter at position ${idx + 1}"
+        />`;
+      })
+      .join('');
+
+    const inputs = Array.from(container.querySelectorAll('.ml-tile-input'));
+    inputs.forEach((inp, pos) => {
+      inp.addEventListener('input', () => {
+        const val = inp.value.replace(/[^a-zA-Z]/g, '').slice(-1).toLowerCase();
+        inp.value = val;
+        if (val && pos + 1 < inputs.length) {
+          // Jump to next empty blank (or immediate next)
+          const nextEmpty = inputs.slice(pos + 1).find((el) => !el.value) || inputs[pos + 1];
+          nextEmpty.focus();
+        }
+      });
+
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !inp.value && pos > 0) {
+          e.preventDefault();
+          inputs[pos - 1].focus();
+          inputs[pos - 1].value = '';
+        } else if (e.key === 'ArrowLeft' && pos > 0) {
+          e.preventDefault();
+          inputs[pos - 1].focus();
+        } else if (e.key === 'ArrowRight' && pos + 1 < inputs.length) {
+          e.preventDefault();
+          inputs[pos + 1].focus();
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          if (session.answered) advanceWord();
+          else checkAnswer(false);
+        }
+      });
+    });
+
+    if (inputs.length) {
+      setTimeout(() => inputs[0].focus(), 80);
+    }
+  }
+
+  function revealOneMissingLetter() {
+    if (!session.currentItem || session.answered || exerciseMode !== 'missing') return;
+    const w = session.currentItem.word.word;
+    const inputs = Array.from($('missing-tiles').querySelectorAll('.ml-tile-input'));
+    const targetInput = inputs.find((inp) => {
+      const idx = Number(inp.dataset.mlIdx);
+      return inp.value.toLowerCase() !== w[idx].toLowerCase();
+    });
+
+    if (!targetInput) return;
+    const idx = Number(targetInput.dataset.mlIdx);
+    targetInput.value = w[idx].toLowerCase();
+    targetInput.classList.add('revealed');
+    session.hintsUsed.add('letter');
+
+    // Move focus to next empty blank if any
+    const nextEmpty = inputs.find((inp) => !inp.value);
+    if (nextEmpty) nextEmpty.focus();
+    else $('btn-check-missing').focus();
+  }
+
+  function setExerciseMode(mode) {
+    if (exerciseMode === mode) return;
+    exerciseMode = mode;
+    syncModeTabsUI();
+    if (session.active && session.currentItem && !session.answered) {
+      loadCurrentCard();
+    }
+  }
+
   function loadCurrentCard() {
     if (session.index >= session.queue.length) {
       showSessionSummary();
@@ -479,6 +618,8 @@
     const deck = deckMap[w.deck];
     const progress = store.getWordProgress(w.id);
     const settings = store.getSettings();
+
+    syncModeTabsUI();
 
     // Header progress
     const total = session.queue.length;
@@ -502,18 +643,30 @@
     $('hints-panel').innerHTML = '';
     $('hints-panel').classList.add('hidden');
 
-    // Reset input & feedback
-    $('spell-form').classList.remove('hidden');
+    // Reset feedback
     $('feedback-panel').classList.add('hidden');
     $('feedback-panel').classList.remove('correct', 'wrong');
-    const input = $('spell-input');
-    input.value = '';
-    input.disabled = false;
-    $('btn-clear-input').classList.add('hidden');
 
-    // Scroll top & focus
+    // Toggle active mode UI
+    const isListen = exerciseMode === 'listen';
+    $('spell-form').classList.toggle('hidden', !isListen);
+    $('missing-letters-box').classList.toggle('hidden', isListen);
+
+    if (isListen) {
+      const input = $('spell-input');
+      input.value = '';
+      input.disabled = false;
+      $('btn-clear-input').classList.add('hidden');
+      setTimeout(() => input.focus(), 80);
+    } else {
+      renderMissingLetters(w);
+      $('btn-check-missing').classList.remove('hidden');
+      $('btn-reveal-letter').classList.remove('hidden');
+      $('btn-skip-missing').classList.remove('hidden');
+    }
+
+    // Scroll top
     $('main-content').scrollTop = 0;
-    setTimeout(() => input.focus(), 80);
 
     // Auto pronounce
     if (settings.autoSpeak) {
@@ -600,20 +753,49 @@
   function checkAnswer(skip = false) {
     if (!session.currentItem || session.answered) return;
 
-    const inputEl = $('spell-input');
-    const raw = inputEl.value.trim();
-
-    if (!skip && !raw) {
-      const wrap = $('input-wrap');
-      wrap.classList.remove('shake');
-      void wrap.offsetWidth;
-      wrap.classList.add('shake');
-      inputEl.focus();
-      return;
-    }
-
     const item = session.currentItem;
     const w = item.word;
+    const isMissingMode = exerciseMode === 'missing';
+
+    let raw = '';
+    let missingInputs = [];
+
+    if (isMissingMode) {
+      missingInputs = Array.from($('missing-tiles').querySelectorAll('.ml-tile-input'));
+      const anyEmpty = missingInputs.some((inp) => !inp.value.trim());
+
+      if (!skip && anyEmpty) {
+        const tilesWrap = $('missing-tiles');
+        tilesWrap.classList.remove('shake');
+        void tilesWrap.offsetWidth;
+        tilesWrap.classList.add('shake');
+        const firstEmpty = missingInputs.find((inp) => !inp.value.trim());
+        if (firstEmpty) firstEmpty.focus();
+        showToast('Fill in all missing letters first.', 1800);
+        return;
+      }
+
+      // Reconstruct full word from given tiles + typed inputs
+      const chars = w.word.split('');
+      missingInputs.forEach((inp) => {
+        const idx = Number(inp.dataset.mlIdx);
+        chars[idx] = inp.value.trim().toLowerCase();
+      });
+      raw = chars.join('');
+    } else {
+      const inputEl = $('spell-input');
+      raw = inputEl.value.trim();
+
+      if (!skip && !raw) {
+        const wrap = $('input-wrap');
+        wrap.classList.remove('shake');
+        void wrap.offsetWidth;
+        wrap.classList.add('shake');
+        inputEl.focus();
+        return;
+      }
+    }
+
     const settings = store.getSettings();
     const cleaned = raw.toLowerCase().replace(/\s+/g, '');
     const expected = w.word.toLowerCase();
@@ -635,7 +817,19 @@
 
     const usedHint = session.hintsUsed.size > 0;
     session.answered = true;
-    inputEl.disabled = true;
+
+    if (isMissingMode) {
+      missingInputs.forEach((inp) => {
+        const idx = Number(inp.dataset.mlIdx);
+        inp.disabled = true;
+        const ok = inp.value.trim().toLowerCase() === expected[idx];
+        inp.classList.remove('revealed');
+        inp.classList.add(skip ? 'wrong' : (ok || isCorrect) ? 'ok' : 'wrong');
+        if (skip) inp.value = expected[idx];
+      });
+    } else {
+      $('spell-input').disabled = true;
+    }
 
     // Record spaced-repetition attempt (only count daily stats on original card, not in-session retry)
     store.recordAttempt(w.id, isCorrect, usedHint, !item.isRetry);
@@ -664,8 +858,13 @@
     // Feedback audio chime
     audio.playChime(isCorrect ? 'correct' : 'wrong', settings.soundEffects);
 
-    // Render feedback panel
+    // Render feedback panel (keep colored tiles visible in Missing Letters mode!)
     $('spell-form').classList.add('hidden');
+    if (isMissingMode) {
+      $('btn-check-missing').classList.add('hidden');
+      $('btn-reveal-letter').classList.add('hidden');
+      $('btn-skip-missing').classList.add('hidden');
+    }
     const panel = $('feedback-panel');
     panel.classList.remove('hidden', 'correct', 'wrong');
     panel.classList.add(isCorrect ? 'correct' : 'wrong');
@@ -1296,7 +1495,22 @@
     // Home actions
     $('home-avatar-btn').addEventListener('click', () => switchTab('stats'));
     $('btn-open-alphabet').addEventListener('click', () => switchTab('alphabet'));
-    $('btn-start-daily').addEventListener('click', startSmartSession);
+    $('btn-start-daily').addEventListener('click', () => {
+      exerciseMode = 'listen';
+      startSmartSession();
+    });
+    $('btn-start-missing').addEventListener('click', () => {
+      exerciseMode = 'missing';
+      startSmartSession();
+    });
+
+    // Practice mode switcher & Missing Letters controls
+    document.querySelectorAll('[data-exercise-mode]').forEach((tab) => {
+      tab.addEventListener('click', () => setExerciseMode(tab.dataset.exerciseMode));
+    });
+    $('btn-check-missing').addEventListener('click', () => checkAnswer(false));
+    $('btn-reveal-letter').addEventListener('click', revealOneMissingLetter);
+    $('btn-skip-missing').addEventListener('click', () => checkAnswer(true));
 
     // Alphabet view actions
     $('btn-alpha-say').addEventListener('click', () => {

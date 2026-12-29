@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spellora-v9';
+const CACHE_NAME = 'spellora-v10';
 const ASSETS = [
   './',
   './index.html',

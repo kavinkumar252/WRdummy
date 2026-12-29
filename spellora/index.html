@@ -313,9 +313,19 @@
               </svg>
               <span id="btn-start-daily-label">Start Listen &amp; Spell</span>
             </button>
-            <button class="btn btn-hero-soft hidden" id="btn-review-weak" type="button">
-              Review Weak (<span id="weak-count-home">0</span>)
-            </button>
+            <div class="hero-secondary-row">
+              <button class="btn btn-hero-soft" id="btn-start-missing" type="button">
+                <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="5" width="18" height="14" rx="2"/>
+                  <line x1="7" y1="15" x2="11" y2="15"/>
+                  <line x1="13" y1="15" x2="17" y2="15"/>
+                </svg>
+                Missing Letters
+              </button>
+              <button class="btn btn-hero-soft hidden" id="btn-review-weak" type="button">
+                Weak (<span id="weak-count-home">0</span>)
+              </button>
+            </div>
           </div>
         </div>
 
@@ -549,6 +559,16 @@
           <span class="progress-label" id="session-counter">1/10</span>
         </div>
 
+        <!-- Exercise Mode Switcher -->
+        <div class="mode-switcher" role="tablist" aria-label="Exercise mode">
+          <button type="button" class="mode-tab active" role="tab" aria-selected="true" id="mode-tab-listen" data-exercise-mode="listen">
+            Listen &amp; Spell
+          </button>
+          <button type="button" class="mode-tab" role="tab" aria-selected="false" id="mode-tab-missing" data-exercise-mode="missing">
+            Missing Letters
+          </button>
+        </div>
+
         <!-- Active Question Card -->
         <div class="practice-card" id="practice-active">
           <div class="practice-meta">
@@ -628,6 +648,23 @@
               <button type="button" class="btn btn-ghost" id="btn-skip-word">I don't know — Reveal</button>
             </div>
           </form>
+
+          <!-- Missing Letters Exercise -->
+          <div class="missing-box hidden" id="missing-letters-box">
+            <div class="missing-clue">
+              <span class="missing-pos" id="missing-pos">verb</span>
+              <p class="missing-def" id="missing-def"></p>
+            </div>
+            <p class="missing-instruction" id="missing-instruction">Complete the missing letters below</p>
+            <div class="missing-tiles" id="missing-tiles" aria-label="Word with missing letter blanks"></div>
+            <div class="form-actions">
+              <button type="button" class="btn btn-primary btn-block" id="btn-check-missing">Check Spelling</button>
+              <div class="missing-sub-actions">
+                <button type="button" class="btn btn-soft btn-sm" id="btn-reveal-letter">Reveal 1 Letter</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-skip-missing">Show Word</button>
+              </div>
+            </div>
+          </div>
 
           <!-- Feedback Panel (shown after checking) -->
           <div class="feedback-panel hidden" id="feedback-panel" aria-live="polite">
