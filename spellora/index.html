@@ -139,6 +139,88 @@
       </div>
     </div>
 
+    <!-- Login & Registration Screen -->
+    <div class="auth-screen hidden" id="auth-screen" aria-label="Account sign in and registration">
+      <div class="auth-header">
+        <button class="icon-btn" id="btn-auth-back" type="button" aria-label="Go back">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+        </button>
+        <div class="auth-brand">
+          <div class="brand-mark auth-mark" aria-hidden="true">S</div>
+          <span class="auth-brand-name">Spellora</span>
+        </div>
+        <span class="auth-spacer" aria-hidden="true"></span>
+      </div>
+
+      <div class="auth-scroll">
+        <div class="auth-intro">
+          <h2 id="auth-heading">Welcome back</h2>
+          <p id="auth-subtitle">Log in to continue your spelling practice.</p>
+        </div>
+
+        <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+          <button type="button" class="auth-tab active" role="tab" aria-selected="true" id="tab-login" data-auth-mode="login">Log In</button>
+          <button type="button" class="auth-tab" role="tab" aria-selected="false" id="tab-register" data-auth-mode="register">Register</button>
+        </div>
+
+        <!-- Log In Form -->
+        <form class="auth-form" id="login-form" novalidate>
+          <div class="field-group">
+            <label for="login-email" class="field-label">Email address</label>
+            <input type="email" id="login-email" class="field-input" placeholder="you@example.com" autocomplete="email" required />
+          </div>
+          <div class="field-group">
+            <label for="login-password" class="field-label">Password</label>
+            <div class="password-wrap">
+              <input type="password" id="login-password" class="field-input password-input" placeholder="Enter your password" autocomplete="current-password" required />
+              <button type="button" class="pw-toggle" data-pw-target="login-password" aria-label="Show password">Show</button>
+            </div>
+          </div>
+          <p class="field-error hidden" id="login-error"></p>
+          <button type="submit" class="btn btn-primary btn-block">Log In</button>
+          <p class="auth-switch-text">
+            Don’t have an account?
+            <button type="button" class="text-link" id="link-to-register">Register</button>
+          </p>
+        </form>
+
+        <!-- Register Form -->
+        <form class="auth-form hidden" id="register-form" novalidate>
+          <div class="field-group">
+            <label for="reg-name" class="field-label">Full name</label>
+            <input type="text" id="reg-name" class="field-input" placeholder="e.g., Kavin Kumar" autocomplete="name" required />
+          </div>
+          <div class="field-group">
+            <label for="reg-email" class="field-label">Email address</label>
+            <input type="email" id="reg-email" class="field-input" placeholder="you@example.com" autocomplete="email" required />
+          </div>
+          <div class="field-group">
+            <label for="reg-password" class="field-label">Password</label>
+            <div class="password-wrap">
+              <input type="password" id="reg-password" class="field-input password-input" placeholder="At least 6 characters" autocomplete="new-password" required />
+              <button type="button" class="pw-toggle" data-pw-target="reg-password" aria-label="Show password">Show</button>
+            </div>
+          </div>
+          <div class="field-group">
+            <label for="reg-confirm" class="field-label">Confirm password</label>
+            <input type="password" id="reg-confirm" class="field-input" placeholder="Re-enter password" autocomplete="new-password" required />
+          </div>
+          <p class="field-error hidden" id="register-error"></p>
+          <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+          <p class="auth-switch-text">
+            Already have an account?
+            <button type="button" class="text-link" id="link-to-login">Log In</button>
+          </p>
+        </form>
+
+        <div class="auth-divider"><span>or</span></div>
+        <button type="button" class="btn btn-soft btn-block" id="btn-auth-guest">Continue as Guest</button>
+        <p class="auth-note">Offline mode: accounts and progress are stored locally on this device.</p>
+      </div>
+    </div>
+
     <!-- Top Header (shown on Home, Bank, Stats) -->
     <header class="top-bar" id="top-bar">
       <div class="brand">
@@ -639,42 +721,6 @@
         <span>Stats</span>
       </button>
     </nav>
-  </div>
-
-  <!-- Login Modal -->
-  <div class="modal-backdrop hidden" id="login-backdrop" role="dialog" aria-modal="true" aria-labelledby="login-title">
-    <div class="modal-card login-card">
-      <div class="login-head">
-        <div class="login-mark" aria-hidden="true">S</div>
-        <div>
-          <h3 id="login-title">Log in to Spellora</h3>
-          <p class="login-sub">Personalize your spelling profile locally.</p>
-        </div>
-        <button type="button" class="icon-btn modal-close-btn" id="login-close" aria-label="Close login">
-          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="18" y1="6" x2="6" y2="18"/>
-            <line x1="6" y1="6" x2="18" y2="18"/>
-          </svg>
-        </button>
-      </div>
-
-      <form class="login-form" id="login-form" novalidate>
-        <div class="field-group">
-          <label for="login-name" class="field-label">Your name</label>
-          <input type="text" id="login-name" class="field-input" placeholder="e.g., Kavin" autocomplete="name" required />
-        </div>
-        <div class="field-group">
-          <label for="login-email" class="field-label">Email address</label>
-          <input type="email" id="login-email" class="field-input" placeholder="you@example.com" autocomplete="email" required />
-        </div>
-        <p class="field-error hidden" id="login-error"></p>
-        <p class="login-privacy">Offline mode: your profile stays on this device and is never sent to a server.</p>
-        <div class="login-actions">
-          <button type="submit" class="btn btn-primary btn-block">Continue to Spellora</button>
-          <button type="button" class="btn btn-ghost btn-block" id="login-cancel">Cancel</button>
-        </div>
-      </form>
-    </div>
   </div>
 
   <!-- Confirmation Modal -->

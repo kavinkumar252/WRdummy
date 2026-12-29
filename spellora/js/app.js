@@ -979,14 +979,34 @@
       store.updateSetting('allowVariants', e.target.checked);
     });
 
-    // Welcome screen & login modal
-    $('btn-welcome-start').addEventListener('click', () => {
-      store.completeOnboarding();
-      hideWelcome();
-      renderHome();
+    // Welcome screen & Auth screen (Log In / Register)
+    $('btn-welcome-start').addEventListener('click', () => openAuthScreen('register'));
+    $('btn-welcome-login').addEventListener('click', () => openAuthScreen('login'));
+    $('btn-auth-back').addEventListener('click', closeAuthScreen);
+
+    document.querySelectorAll('[data-auth-mode]').forEach((tab) => {
+      tab.addEventListener('click', () => setAuthMode(tab.dataset.authMode));
+    });
+    $('link-to-register').addEventListener('click', () => setAuthMode('register'));
+    $('link-to-login').addEventListener('click', () => setAuthMode('login'));
+
+    document.querySelectorAll('.pw-toggle').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const inputEl = $(btn.dataset.pwTarget);
+        const showing = inputEl.type === 'text';
+        inputEl.type = showing ? 'password' : 'text';
+        btn.textContent = showing ? 'Show' : 'Hide';
+        btn.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+      });
     });
 
-    $('btn-welcome-login').addEventListener('click', openLoginModal);
+    $('btn-auth-guest').addEventListener('click', () => {
+      store.completeOnboarding();
+      closeAuthScreen();
+      hideWelcome();
+      renderHome();
+      showToast('Exploring as Guest Learner');
+    });
 
     $('btn-account-action').addEventListener('click', () => {
       if (store.getUser()) {
@@ -994,42 +1014,90 @@
         showToast('Signed out.');
         showWelcome();
       } else {
-        openLoginModal();
+        openAuthScreen('login');
       }
     });
 
-    $('login-close').addEventListener('click', closeLoginModal);
-    $('login-cancel').addEventListener('click', closeLoginModal);
-    $('login-backdrop').addEventListener('click', (e) => {
-      if (e.target === $('login-backdrop')) closeLoginModal();
-    });
-
-    $('login-form').addEventListener('submit', (e) => {
+    $('login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const name = $('login-name').value.trim();
       const email = $('login-email').value.trim();
+      const password = $('login-password').value;
       const errEl = $('login-error');
 
-      if (!name) {
-        errEl.textContent = 'Please enter your name.';
-        errEl.classList.remove('hidden');
-        $('login-name').focus();
-        return;
-      }
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         errEl.textContent = 'Please enter a valid email address.';
         errEl.classList.remove('hidden');
         $('login-email').focus();
         return;
       }
+      if (!password) {
+        errEl.textContent = 'Please enter your password.';
+        errEl.classList.remove('hidden');
+        $('login-password').focus();
+        return;
+      }
+
+      const res = await store.authenticate({ email, password });
+      if (!res.ok) {
+        errEl.textContent = res.error;
+        errEl.classList.remove('hidden');
+        return;
+      }
 
       errEl.classList.add('hidden');
-      const user = store.signIn({ name, email });
-      closeLoginModal();
+      closeAuthScreen();
       hideWelcome();
       renderHome();
       if (currentTab === 'stats') renderStats();
-      showToast(`Welcome, ${user.name.split(' ')[0]}!`);
+      showToast(`Welcome back, ${res.user.name.split(' ')[0]}!`);
+    });
+
+    $('register-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = $('reg-name').value.trim();
+      const email = $('reg-email').value.trim();
+      const password = $('reg-password').value;
+      const confirm = $('reg-confirm').value;
+      const errEl = $('register-error');
+
+      if (!name) {
+        errEl.textContent = 'Please enter your full name.';
+        errEl.classList.remove('hidden');
+        $('reg-name').focus();
+        return;
+      }
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        errEl.textContent = 'Please enter a valid email address.';
+        errEl.classList.remove('hidden');
+        $('reg-email').focus();
+        return;
+      }
+      if (password.length < 6) {
+        errEl.textContent = 'Password must be at least 6 characters long.';
+        errEl.classList.remove('hidden');
+        $('reg-password').focus();
+        return;
+      }
+      if (password !== confirm) {
+        errEl.textContent = 'Passwords do not match.';
+        errEl.classList.remove('hidden');
+        $('reg-confirm').focus();
+        return;
+      }
+
+      const res = await store.registerAccount({ name, email, password });
+      if (!res.ok) {
+        errEl.textContent = res.error;
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      errEl.classList.add('hidden');
+      closeAuthScreen();
+      hideWelcome();
+      renderHome();
+      if (currentTab === 'stats') renderStats();
+      showToast(`Account created — welcome, ${res.user.name.split(' ')[0]}!`);
     });
 
     // Reset modal
@@ -1065,7 +1133,7 @@
     });
   }
 
-  // ============ Welcome & Login ============
+  // ============ Welcome & Auth Screen ============
   function showWelcome() {
     const el = $('welcome-screen');
     el.classList.remove('hidden', 'exit');
@@ -1081,17 +1149,44 @@
     }, 360);
   }
 
-  function openLoginModal() {
-    const existing = store.getUser();
-    $('login-name').value = existing ? existing.name : '';
-    $('login-email').value = existing ? existing.email : '';
+  function setAuthMode(mode) {
+    const isLogin = mode === 'login';
+    $('tab-login').classList.toggle('active', isLogin);
+    $('tab-login').setAttribute('aria-selected', String(isLogin));
+    $('tab-register').classList.toggle('active', !isLogin);
+    $('tab-register').setAttribute('aria-selected', String(!isLogin));
+
+    $('login-form').classList.toggle('hidden', !isLogin);
+    $('register-form').classList.toggle('hidden', isLogin);
     $('login-error').classList.add('hidden');
-    $('login-backdrop').classList.remove('hidden');
-    setTimeout(() => $('login-name').focus(), 60);
+    $('register-error').classList.add('hidden');
+
+    $('auth-heading').textContent = isLogin ? 'Welcome back' : 'Create your account';
+    $('auth-subtitle').textContent = isLogin
+      ? 'Log in to continue your spelling practice.'
+      : 'Save your streak, bookmarks, and mastery progress.';
+
+    setTimeout(() => {
+      const target = isLogin ? $('login-email') : $('reg-name');
+      if (target) target.focus();
+    }, 60);
   }
 
-  function closeLoginModal() {
-    $('login-backdrop').classList.add('hidden');
+  function openAuthScreen(mode = 'login') {
+    $('login-form').reset();
+    $('register-form').reset();
+    document.querySelectorAll('.pw-toggle').forEach((btn) => {
+      const inputEl = $(btn.dataset.pwTarget);
+      if (inputEl) inputEl.type = 'password';
+      btn.textContent = 'Show';
+      btn.setAttribute('aria-label', 'Show password');
+    });
+    $('auth-screen').classList.remove('hidden');
+    setAuthMode(mode);
+  }
+
+  function closeAuthScreen() {
+    $('auth-screen').classList.add('hidden');
   }
 
   // ============ Splash Screen ============

@@ -2353,54 +2353,111 @@ select:focus-visible {
   font-weight: 500;
 }
 
-/* ============ Login Modal ============ */
-.login-card {
-  max-width: 370px;
+/* ============ Auth Screen (Log In & Register) ============ */
+.auth-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 160;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  animation: fadeIn 0.22s ease;
 }
 
-.login-head {
+.auth-header {
   display: flex;
   align-items: center;
-  gap: 11px;
-  margin-bottom: 18px;
-}
-
-.login-mark {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #4F46E5, #2E3A9E);
-  color: #FFFFFF;
-  font-family: var(--font-serif);
-  font-size: 20px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  justify-content: space-between;
+  padding: calc(14px + var(--safe-top)) 18px 10px;
   flex-shrink: 0;
 }
 
-.login-head h3 {
-  margin: 0;
-  font-size: 17.5px;
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
 }
 
-.login-sub {
-  margin: 2px 0 0 !important;
-  font-size: 12.5px !important;
-  color: var(--text-muted);
-}
-
-.modal-close-btn {
-  margin-left: auto;
+.auth-mark {
   width: 32px;
   height: 32px;
+  border-radius: 10px;
+  font-size: 18px;
 }
 
-.login-form {
+.auth-brand-name {
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.auth-spacer {
+  width: 38px;
+}
+
+.auth-scroll {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 6px 22px calc(24px + var(--safe-bottom));
+}
+
+.auth-intro {
+  margin-bottom: 18px;
+}
+
+.auth-intro h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.auth-intro p {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  margin-bottom: 18px;
+}
+
+.auth-tab {
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.auth-tab.active {
+  background: var(--surface);
+  color: var(--primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.auth-form {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 13px;
 }
 
 .field-group {
@@ -2433,23 +2490,71 @@ select:focus-visible {
   background: var(--surface);
 }
 
-.field-error {
-  margin: 0 !important;
-  font-size: 12.5px !important;
-  font-weight: 600;
-  color: var(--danger) !important;
-}
-
-.login-privacy {
-  margin: 0 !important;
-  font-size: 11.5px !important;
-  color: var(--text-muted) !important;
-  line-height: 1.4;
-}
-
-.login-actions {
+.password-wrap {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-top: 2px;
+  align-items: center;
+}
+
+.password-input {
+  padding-right: 60px;
+}
+
+.pw-toggle {
+  position: absolute;
+  right: 10px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.pw-toggle:hover {
+  background: var(--primary-soft);
+}
+
+.field-error {
+  margin: 0;
+  padding: 8px 11px;
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  border: 1px solid var(--danger-border);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--danger);
+  line-height: 1.35;
+}
+
+.auth-switch-text {
+  margin: 2px 0 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.auth-note {
+  margin: 12px 0 0;
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  line-height: 1.4;
 }

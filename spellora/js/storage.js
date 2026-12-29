@@ -23,11 +23,37 @@ function getTodayKey(offsetDays = 0) {
   return `${y}-${m}-${day}`;
 }
 
+async function hashPassword(password, salt) {
+  const input = `${salt}:${password}`;
+  try {
+    if (typeof crypto !== 'undefined' && crypto.subtle && typeof TextEncoder !== 'undefined') {
+      const buf = new TextEncoder().encode(input);
+      const digest = await crypto.subtle.digest('SHA-256', buf);
+      return Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+    }
+  } catch {
+    // Fall through to lightweight fallback on restricted file:// origins
+  }
+  let h1 = 0xdeadbeef ^ input.length;
+  let h2 = 0x41c6ce57 ^ input.length;
+  for (let i = 0; i < input.length; i++) {
+    const ch = input.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return 'fb_' + (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
+}
+
 function createEmptyState() {
   return {
     version: 1,
     onboarded: false,
     user: null,     // { name, email, signedInAt }
+    accounts: {},   // email -> { name, email, passwordHash, createdAt }
     settings: { ...DEFAULT_SETTINGS },
     words: {},      // wordId -> { attempts, correct, streak, intervalDays, nextReview, lastWrong, bookmarked, cleanCount }
     dailyLog: {},   // 'YYYY-MM-DD' -> { practiced, correct }
@@ -53,6 +79,7 @@ class SpelloraStore {
         version: 1,
         onboarded: Boolean(parsed.onboarded),
         user: parsed.user && parsed.user.email ? parsed.user : null,
+        accounts: parsed.accounts || {},
         settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) },
         words: parsed.words || {},
         dailyLog: parsed.dailyLog || {},
@@ -79,10 +106,12 @@ class SpelloraStore {
     const keepTheme = this.state.settings.theme;
     const keepUser = this.state.user;
     const keepOnboarded = this.state.onboarded;
+    const keepAccounts = this.state.accounts;
     this.state = createEmptyState();
     this.state.settings.theme = keepTheme;
     this.state.user = keepUser;
     this.state.onboarded = keepOnboarded;
+    this.state.accounts = keepAccounts;
     this.save();
   }
 
@@ -97,6 +126,49 @@ class SpelloraStore {
   completeOnboarding() {
     this.state.onboarded = true;
     this.save();
+  }
+
+  async registerAccount({ name, email, password }) {
+    const key = email.trim().toLowerCase();
+    if (this.state.accounts[key]) {
+      return { ok: false, error: 'An account with this email already exists. Please log in.' };
+    }
+    const passwordHash = await hashPassword(password, key);
+    const account = {
+      name: name.trim(),
+      email: key,
+      passwordHash,
+      createdAt: Date.now()
+    };
+    this.state.accounts[key] = account;
+    this.state.user = {
+      name: account.name,
+      email: account.email,
+      signedInAt: Date.now()
+    };
+    this.state.onboarded = true;
+    this.save();
+    return { ok: true, user: this.state.user };
+  }
+
+  async authenticate({ email, password }) {
+    const key = email.trim().toLowerCase();
+    const account = this.state.accounts[key];
+    if (!account) {
+      return { ok: false, error: 'No account found for this email. Please register first.' };
+    }
+    const passwordHash = await hashPassword(password, key);
+    if (account.passwordHash !== passwordHash) {
+      return { ok: false, error: 'Incorrect password. Please try again.' };
+    }
+    this.state.user = {
+      name: account.name,
+      email: account.email,
+      signedInAt: Date.now()
+    };
+    this.state.onboarded = true;
+    this.save();
+    return { ok: true, user: this.state.user };
   }
 
   signIn({ name, email }) {
