@@ -45,7 +45,7 @@
   let bankPlayAllTimer = null;
 
   // Practice session state
-  let exerciseMode = 'listen'; // 'listen' | 'missing'
+  let exerciseMode = 'listen'; // 'listen' | 'missing' | 'scramble'
   let session = {
     active: false,
     mode: 'smart',      // 'smart' | 'deck' | 'weak' | 'custom'
@@ -58,7 +58,9 @@
     hintsUsed: new Set(),
     answered: false,
     currentItem: null,
-    missingIndices: []
+    missingIndices: [],
+    scrambleBank: [],   // [{ id, ch, used }]
+    scrambleSlots: []   // [null | { bankId, ch, hinted }]
   };
 
   // DOM helper
@@ -498,12 +500,154 @@
 
   function syncModeTabsUI() {
     const isListen = exerciseMode === 'listen';
+    const isMissing = exerciseMode === 'missing';
+    const isScramble = exerciseMode === 'scramble';
+
     $('mode-tab-listen').classList.toggle('active', isListen);
     $('mode-tab-listen').setAttribute('aria-selected', String(isListen));
-    $('mode-tab-missing').classList.toggle('active', !isListen);
-    $('mode-tab-missing').setAttribute('aria-selected', String(!isListen));
+    $('mode-tab-missing').classList.toggle('active', isMissing);
+    $('mode-tab-missing').setAttribute('aria-selected', String(isMissing));
+    $('mode-tab-scramble').classList.toggle('active', isScramble);
+    $('mode-tab-scramble').setAttribute('aria-selected', String(isScramble));
+
     $('hint-btn-pattern').classList.toggle('hidden', !isListen);
     $('hint-btn-definition').classList.toggle('hidden', !isListen);
+  }
+
+  // ============ Word Scramble Helpers ============
+  function makeScrambledBank(word) {
+    const letters = word.toLowerCase().split('');
+    const distinct = new Set(letters).size;
+    let mixed = [...letters];
+    if (distinct > 1) {
+      for (let tries = 0; tries < 14; tries++) {
+        mixed = shuffle(letters);
+        if (mixed.join('') !== word.toLowerCase()) break;
+      }
+    }
+    return mixed.map((ch, idx) => ({ id: idx, ch, used: false }));
+  }
+
+  function initScramble(w) {
+    session.scrambleBank = makeScrambledBank(w.word);
+    session.scrambleSlots = new Array(w.word.length).fill(null);
+    $('scramble-pos').textContent = w.pos;
+    $('scramble-def').textContent = w.definition;
+    $('scramble-instruction').textContent = `Arrange all ${w.word.length} letters to spell the word`;
+    $('btn-check-scramble').classList.remove('hidden');
+    $('btn-skip-scramble').classList.remove('hidden');
+    $('btn-scramble-shuffle').classList.remove('hidden');
+    $('btn-scramble-clear').classList.remove('hidden');
+    $('btn-scramble-hint').classList.remove('hidden');
+    renderScramble();
+  }
+
+  function renderScramble(grading = null) {
+    const answerEl = $('scramble-answer');
+    const bankEl = $('scramble-bank');
+    const expected = session.currentItem ? session.currentItem.word.word.toLowerCase() : '';
+
+    answerEl.innerHTML = session.scrambleSlots.map((slot, idx) => {
+      if (!slot) {
+        return `<span class="sc-slot" aria-label="Empty slot ${idx + 1}"></span>`;
+      }
+      let extraClass = 'filled';
+      if (grading === 'skip') extraClass = 'wrong';
+      else if (grading) {
+        extraClass = slot.ch === expected[idx] ? 'ok' : 'wrong';
+      } else if (slot.hinted) {
+        extraClass = 'filled hinted';
+      }
+      const ch = grading === 'skip' ? expected[idx] : slot.ch;
+      return `<button type="button" class="sc-slot ${extraClass}" data-slot-idx="${idx}" ${session.answered ? 'disabled' : ''} aria-label="Remove letter ${escapeHtml(ch)}">${escapeHtml(ch)}</button>`;
+    }).join('');
+
+    bankEl.innerHTML = session.scrambleBank.map((tile) => `
+      <button type="button" class="sc-bank-tile ${tile.used ? 'used' : ''}" data-bank-id="${tile.id}" ${tile.used || session.answered ? 'disabled' : ''} aria-label="Use letter ${escapeHtml(tile.ch)}">${escapeHtml(tile.ch)}</button>
+    `).join('');
+
+    if (!session.answered) {
+      answerEl.querySelectorAll('[data-slot-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => removeScrambleSlot(Number(btn.dataset.slotIdx)));
+      });
+      bankEl.querySelectorAll('[data-bank-id]').forEach((btn) => {
+        btn.addEventListener('click', () => placeScrambleTile(Number(btn.dataset.bankId)));
+      });
+    }
+  }
+
+  function placeScrambleTile(bankId) {
+    if (session.answered || exerciseMode !== 'scramble') return;
+    const tile = session.scrambleBank.find((t) => t.id === bankId && !t.used);
+    const emptyIdx = session.scrambleSlots.findIndex((s) => s === null);
+    if (!tile || emptyIdx === -1) return;
+    tile.used = true;
+    session.scrambleSlots[emptyIdx] = { bankId: tile.id, ch: tile.ch, hinted: false };
+    renderScramble();
+  }
+
+  function removeScrambleSlot(slotIdx) {
+    if (session.answered || exerciseMode !== 'scramble') return;
+    const slot = session.scrambleSlots[slotIdx];
+    if (!slot || slot.hinted) return;
+    const tile = session.scrambleBank.find((t) => t.id === slot.bankId);
+    if (tile) tile.used = false;
+    session.scrambleSlots[slotIdx] = null;
+    renderScramble();
+  }
+
+  function shuffleScrambleBank() {
+    if (session.answered || exerciseMode !== 'scramble') return;
+    session.scrambleBank = shuffle(session.scrambleBank);
+    renderScramble();
+  }
+
+  function clearScramble() {
+    if (session.answered || exerciseMode !== 'scramble') return;
+    session.scrambleSlots.forEach((slot, idx) => {
+      if (slot && !slot.hinted) {
+        const tile = session.scrambleBank.find((t) => t.id === slot.bankId);
+        if (tile) tile.used = false;
+        session.scrambleSlots[idx] = null;
+      }
+    });
+    renderScramble();
+  }
+
+  function hintScrambleLetter() {
+    if (!session.currentItem || session.answered || exerciseMode !== 'scramble') return;
+    const expected = session.currentItem.word.word.toLowerCase();
+    const targetIdx = session.scrambleSlots.findIndex((slot, idx) => !slot || slot.ch !== expected[idx]);
+    if (targetIdx === -1) return;
+
+    const needed = expected[targetIdx];
+    // Free whatever is currently in targetIdx
+    const prev = session.scrambleSlots[targetIdx];
+    if (prev) {
+      const prevTile = session.scrambleBank.find((t) => t.id === prev.bankId);
+      if (prevTile) prevTile.used = false;
+      session.scrambleSlots[targetIdx] = null;
+    }
+
+    // Grab matching tile from unused bank (or steal from another wrong slot)
+    let tile = session.scrambleBank.find((t) => !t.used && t.ch === needed);
+    if (!tile) {
+      const wrongIdx = session.scrambleSlots.findIndex(
+        (slot, idx) => slot && !slot.hinted && slot.ch === needed && expected[idx] !== needed
+      );
+      if (wrongIdx !== -1) {
+        const stolen = session.scrambleSlots[wrongIdx];
+        tile = session.scrambleBank.find((t) => t.id === stolen.bankId);
+        if (tile) tile.used = false;
+        session.scrambleSlots[wrongIdx] = null;
+      }
+    }
+    if (!tile) return;
+
+    tile.used = true;
+    session.scrambleSlots[targetIdx] = { bankId: tile.id, ch: tile.ch, hinted: true };
+    session.hintsUsed.add('scramble');
+    renderScramble();
   }
 
   function renderMissingLetters(w) {
@@ -649,8 +793,11 @@
 
     // Toggle active mode UI
     const isListen = exerciseMode === 'listen';
+    const isMissing = exerciseMode === 'missing';
+    const isScramble = exerciseMode === 'scramble';
     $('spell-form').classList.toggle('hidden', !isListen);
-    $('missing-letters-box').classList.toggle('hidden', isListen);
+    $('missing-letters-box').classList.toggle('hidden', !isMissing);
+    $('scramble-box').classList.toggle('hidden', !isScramble);
 
     if (isListen) {
       const input = $('spell-input');
@@ -658,11 +805,13 @@
       input.disabled = false;
       $('btn-clear-input').classList.add('hidden');
       setTimeout(() => input.focus(), 80);
-    } else {
+    } else if (isMissing) {
       renderMissingLetters(w);
       $('btn-check-missing').classList.remove('hidden');
       $('btn-reveal-letter').classList.remove('hidden');
       $('btn-skip-missing').classList.remove('hidden');
+    } else {
+      initScramble(w);
     }
 
     // Scroll top
@@ -756,11 +905,23 @@
     const item = session.currentItem;
     const w = item.word;
     const isMissingMode = exerciseMode === 'missing';
+    const isScrambleMode = exerciseMode === 'scramble';
 
     let raw = '';
     let missingInputs = [];
 
-    if (isMissingMode) {
+    if (isScrambleMode) {
+      const anyEmpty = session.scrambleSlots.some((s) => s === null);
+      if (!skip && anyEmpty) {
+        const ansWrap = $('scramble-answer');
+        ansWrap.classList.remove('shake');
+        void ansWrap.offsetWidth;
+        ansWrap.classList.add('shake');
+        showToast('Place all letters before checking.', 1800);
+        return;
+      }
+      raw = session.scrambleSlots.map((s) => (s ? s.ch : '')).join('');
+    } else if (isMissingMode) {
       missingInputs = Array.from($('missing-tiles').querySelectorAll('.ml-tile-input'));
       const anyEmpty = missingInputs.some((inp) => !inp.value.trim());
 
@@ -818,7 +979,14 @@
     const usedHint = session.hintsUsed.size > 0;
     session.answered = true;
 
-    if (isMissingMode) {
+    if (isScrambleMode) {
+      renderScramble(skip ? 'skip' : (isCorrect ? 'ok' : 'checked'));
+      $('btn-check-scramble').classList.add('hidden');
+      $('btn-skip-scramble').classList.add('hidden');
+      $('btn-scramble-shuffle').classList.add('hidden');
+      $('btn-scramble-clear').classList.add('hidden');
+      $('btn-scramble-hint').classList.add('hidden');
+    } else if (isMissingMode) {
       missingInputs.forEach((inp) => {
         const idx = Number(inp.dataset.mlIdx);
         inp.disabled = true;
@@ -1503,14 +1671,23 @@
       exerciseMode = 'missing';
       startSmartSession();
     });
+    $('btn-start-scramble').addEventListener('click', () => {
+      exerciseMode = 'scramble';
+      startSmartSession();
+    });
 
-    // Practice mode switcher & Missing Letters controls
+    // Practice mode switcher & Missing Letters / Scramble controls
     document.querySelectorAll('[data-exercise-mode]').forEach((tab) => {
       tab.addEventListener('click', () => setExerciseMode(tab.dataset.exerciseMode));
     });
     $('btn-check-missing').addEventListener('click', () => checkAnswer(false));
     $('btn-reveal-letter').addEventListener('click', revealOneMissingLetter);
     $('btn-skip-missing').addEventListener('click', () => checkAnswer(true));
+    $('btn-check-scramble').addEventListener('click', () => checkAnswer(false));
+    $('btn-skip-scramble').addEventListener('click', () => checkAnswer(true));
+    $('btn-scramble-shuffle').addEventListener('click', shuffleScrambleBank);
+    $('btn-scramble-clear').addEventListener('click', clearScramble);
+    $('btn-scramble-hint').addEventListener('click', hintScrambleLetter);
 
     // Alphabet view actions
     $('btn-alpha-say').addEventListener('click', () => {
@@ -1646,9 +1823,35 @@
       if (e.ctrlKey && e.code === 'Space') {
         e.preventDefault();
         speakCurrentWord(0.92);
-      } else if (e.key === 'Enter' && session.answered && !$('feedback-panel').classList.contains('hidden')) {
+        return;
+      }
+      if (e.key === 'Enter' && session.answered && !$('feedback-panel').classList.contains('hidden')) {
         e.preventDefault();
         advanceWord();
+        return;
+      }
+      if (exerciseMode === 'scramble' && !session.answered) {
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          checkAnswer(false);
+        } else if (e.key === 'Backspace') {
+          e.preventDefault();
+          for (let i = session.scrambleSlots.length - 1; i >= 0; i--) {
+            if (session.scrambleSlots[i] && !session.scrambleSlots[i].hinted) {
+              removeScrambleSlot(i);
+              break;
+            }
+          }
+        } else if (/^[a-zA-Z]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          const ch = e.key.toLowerCase();
+          const tile = session.scrambleBank.find((t) => !t.used && t.ch === ch);
+          if (tile) {
+            e.preventDefault();
+            placeScrambleTile(tile.id);
+          }
+        }
       }
     });
 

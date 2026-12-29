@@ -3665,7 +3665,7 @@ select:focus-visible {
 /* ============ Practice Mode Switcher & Missing Letters ============ */
 .mode-switcher {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 4px;
   padding: 4px;
   background: var(--surface);
@@ -3804,6 +3804,140 @@ select:focus-visible {
 @media (max-width: 380px) {
   .ml-tile {
     width: 29px;
+    height: 38px;
+    font-size: 16px;
+  }
+}
+
+/* ============ Word Scramble Exercise ============ */
+.scramble-box {
+  margin-top: 14px;
+}
+
+.scramble-answer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  min-height: 48px;
+  padding: 10px 8px;
+  border-radius: var(--radius-md);
+  background: var(--surface-alt);
+  border: 1.5px dashed var(--border-strong);
+  margin-bottom: 12px;
+}
+
+.scramble-answer.shake {
+  animation: shake 0.36s ease;
+}
+
+.sc-slot {
+  width: 34px;
+  height: 40px;
+  border-radius: 9px;
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 800;
+  text-transform: lowercase;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.sc-slot.filled {
+  background: var(--surface);
+  border-color: var(--primary);
+  color: var(--primary);
+  box-shadow: 0 2px 6px rgba(59, 76, 202, 0.14);
+  cursor: pointer;
+}
+
+.sc-slot.filled:active {
+  transform: scale(0.92);
+}
+
+.sc-slot.hinted {
+  background: var(--amber-soft);
+  border-color: var(--amber);
+  color: var(--amber);
+}
+
+.sc-slot.ok {
+  background: var(--success-soft);
+  border-color: var(--success);
+  color: var(--success);
+}
+
+.sc-slot.wrong {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.scramble-bank {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.sc-bank-tile {
+  width: 38px;
+  height: 42px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
+  border-bottom-width: 3px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 800;
+  text-transform: lowercase;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.1s ease, opacity 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.sc-bank-tile:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.sc-bank-tile:active:not(:disabled) {
+  transform: translateY(1px) scale(0.95);
+}
+
+.sc-bank-tile.used {
+  opacity: 0.25;
+  border-bottom-width: 1.5px;
+  cursor: default;
+  box-shadow: none;
+}
+
+.scramble-tools {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
+@media (max-width: 380px) {
+  .sc-slot {
+    width: 28px;
+    height: 36px;
+    font-size: 15px;
+  }
+  .sc-bank-tile {
+    width: 32px;
     height: 38px;
     font-size: 16px;
   }
