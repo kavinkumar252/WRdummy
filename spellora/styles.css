@@ -890,6 +890,22 @@ select:focus-visible {
   line-height: 1.4;
 }
 
+.wotd-example {
+  margin: 6px 0 0;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border);
+  font-size: 12.5px;
+  font-style: italic;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.wotd-example strong {
+  color: var(--primary);
+  font-style: normal;
+  font-weight: 700;
+}
+
 /* Skill Level Cards (Beginner / Intermediate / Advanced) */
 .level-list {
   display: flex;
@@ -1959,18 +1975,24 @@ select:focus-visible {
 .word-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 11px;
 }
 
 .word-card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 12px 13px;
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  box-shadow: var(--shadow-sm);
+}
+
+.word-card-head {
   display: flex;
   align-items: center;
   gap: 11px;
-  box-shadow: var(--shadow-sm);
 }
 
 .word-play-btn {
@@ -1990,24 +2012,25 @@ select:focus-visible {
   transform: scale(0.92);
 }
 
-.word-body {
+.word-head-main {
   flex: 1;
   min-width: 0;
 }
 
 .word-top {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 7px;
   flex-wrap: wrap;
 }
 
 .word-title {
   font-family: var(--font-serif);
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 700;
   color: var(--text);
   cursor: pointer;
+  line-height: 1.15;
 }
 
 .word-title.blurred {
@@ -2020,23 +2043,111 @@ select:focus-visible {
   filter: none;
 }
 
-.word-phonetic {
+.word-pos {
   font-size: 11.5px;
+  font-style: italic;
   color: var(--text-muted);
 }
 
-.word-def {
-  margin: 2px 0 0;
-  font-size: 12.5px;
+.word-phonetic {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  display: block;
+  margin-top: 1px;
+}
+
+.word-meaning-row {
+  font-size: 13.5px;
+  color: var(--text);
+  line-height: 1.42;
+}
+
+.word-meta-label {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin-right: 5px;
+}
+
+.word-example-box {
+  background: var(--surface-alt);
+  border-left: 3px solid var(--primary);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  padding: 9px 11px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 9px;
+}
+
+.word-example-text {
+  margin: 0;
+  font-size: 12.8px;
+  font-style: italic;
   color: var(--text-secondary);
-  line-height: 1.35;
+  line-height: 1.42;
+  flex: 1;
+}
+
+.word-example-hl {
+  font-style: normal;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.word-sent-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 8px;
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.word-sent-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.word-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .word-tags {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-top: 5px;
+  flex-wrap: wrap;
+}
+
+.word-tip-btn {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--amber);
+  background: var(--amber-soft);
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+}
+
+.word-tip-box {
+  padding: 8px 11px;
+  border-radius: var(--radius-sm);
+  background: var(--amber-soft);
+  font-size: 12.2px;
+  color: var(--text);
+  line-height: 1.4;
 }
 
 .status-dot-pill {

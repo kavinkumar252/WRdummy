@@ -239,6 +239,11 @@
     $('wotd-pos').textContent = wotd.pos;
     $('wotd-phonetic').textContent = wotd.phonetic;
     $('wotd-def').textContent = wotd.definition;
+    const wotdSentHtml = escapeHtml(wotd.sentence).replace(
+      '_____',
+      `<strong>${escapeHtml(wotd.word)}</strong>`
+    );
+    $('wotd-example').innerHTML = `“${wotdSentHtml}”`;
 
     // Overall Summary Row
     $('home-mastered').textContent = String(counts.mastered);
@@ -954,11 +959,18 @@
       if (bankStatus === 'mastered' && st !== 'mastered') return false;
 
       if (q) {
-        const hay = `${w.word} ${w.definition} ${deckMap[w.deck].name}`.toLowerCase();
+        const hay = `${w.word} ${w.definition} ${w.sentence} ${deckMap[w.deck].name}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
+  }
+
+  function formatSentenceHtml(w, maskWord = false) {
+    const replacement = maskWord
+      ? '_____'
+      : `<strong class="word-example-hl">${escapeHtml(w.word)}</strong>`;
+    return `“${escapeHtml(w.sentence).replace('_____', replacement)}”`;
   }
 
   function renderBank() {
@@ -984,30 +996,56 @@
         st === 'learning' ? 'Learning' : 'New';
 
       return `
-        <div class="word-card">
-          <button class="word-play-btn" data-play="${w.id}" aria-label="Pronounce ${escapeHtml(w.word)}">
-            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
-            </svg>
-          </button>
-          <div class="word-body">
-            <div class="word-top">
-              <span class="word-title ${bankHideWords ? 'blurred' : ''}" data-peek>${escapeHtml(w.word)}</span>
+        <article class="word-card">
+          <div class="word-card-head">
+            <button class="word-play-btn" data-play="${w.id}" type="button" aria-label="Pronounce ${escapeHtml(w.word)}">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+              </svg>
+            </button>
+            <div class="word-head-main">
+              <div class="word-top">
+                <span class="word-title ${bankHideWords ? 'blurred' : ''}" data-peek="${w.id}">${escapeHtml(w.word)}</span>
+                <span class="word-pos">${escapeHtml(w.pos)}</span>
+              </div>
               <span class="word-phonetic">${escapeHtml(w.phonetic)}</span>
             </div>
-            <p class="word-def">${escapeHtml(w.definition)}</p>
+            <button class="bookmark-btn ${p.bookmarked ? 'active' : ''}" data-bm="${w.id}" type="button" aria-label="Bookmark word">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="word-meaning-row">
+            <span class="word-meta-label">Meaning</span>${escapeHtml(w.definition)}
+          </div>
+
+          <div class="word-example-box">
+            <p class="word-example-text" data-sent-for="${w.id}">${formatSentenceHtml(w, bankHideWords)}</p>
+            <button class="word-sent-btn" data-play-sent="${w.id}" type="button" aria-label="Hear example sentence">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+              </svg>
+              Listen
+            </button>
+          </div>
+
+          <div class="word-card-foot">
             <div class="word-tags">
               <span class="status-dot-pill ${st}">${stLabel}</span>
               <span class="status-dot-pill">${escapeHtml(deck.name)}</span>
+              <span class="status-dot-pill">${escapeHtml(w.difficulty)}</span>
             </div>
+            <button class="word-tip-btn" data-tip-toggle="${w.id}" type="button">Tip</button>
           </div>
-          <button class="bookmark-btn ${p.bookmarked ? 'active' : ''}" data-bm="${w.id}" aria-label="Bookmark word">
-            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
-            </svg>
-          </button>
-        </div>
+
+          <div class="word-tip-box hidden" id="word-tip-${w.id}">
+            <strong>Spelling tip:</strong> ${escapeHtml(w.tip)}
+          </div>
+        </article>
       `;
     }).join('');
 
@@ -1015,6 +1053,25 @@
       btn.addEventListener('click', () => {
         const w = words.find((x) => x.id === btn.dataset.play);
         if (w) audio.speak(w.word, { accent: store.getSettings().accent, rate: 0.9 });
+      });
+    });
+
+    list.querySelectorAll('[data-play-sent]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const w = words.find((x) => x.id === btn.dataset.playSent);
+        if (w) {
+          const full = w.sentence.replace('_____', w.word);
+          audio.speak(full, { accent: store.getSettings().accent, rate: 0.92 });
+        }
+      });
+    });
+
+    list.querySelectorAll('[data-tip-toggle]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const box = document.getElementById(`word-tip-${btn.dataset.tipToggle}`);
+        if (!box) return;
+        const hidden = box.classList.toggle('hidden');
+        btn.textContent = hidden ? 'Tip' : 'Hide tip';
       });
     });
 
@@ -1028,7 +1085,14 @@
 
     list.querySelectorAll('[data-peek]').forEach((el) => {
       el.addEventListener('click', () => {
-        if (bankHideWords) el.classList.toggle('peek');
+        if (!bankHideWords) return;
+        const revealed = el.classList.toggle('peek');
+        const id = el.dataset.peek;
+        const w = words.find((x) => x.id === id);
+        const sentEl = list.querySelector(`[data-sent-for="${id}"]`);
+        if (w && sentEl) {
+          sentEl.innerHTML = formatSentenceHtml(w, !revealed);
+        }
       });
     });
   }
