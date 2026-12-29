@@ -261,8 +261,22 @@
 
       <!-- ============ HOME VIEW ============ -->
       <section class="view active" id="view-home" aria-label="Home">
-        <!-- Daily Goal Card -->
-        <div class="hero-card">
+        <!-- Greeting Strip -->
+        <div class="home-greeting">
+          <div>
+            <p class="greeting-date" id="home-date-label">Tuesday</p>
+            <h2 class="greeting-title" id="hero-heading">Ready to sharpen your spelling?</h2>
+          </div>
+          <button class="greeting-avatar" id="home-avatar-btn" type="button" aria-label="Open profile and stats" title="Stats & profile">
+            <span id="home-avatar-text">S</span>
+          </button>
+        </div>
+
+        <!-- Daily Progress Hero Card -->
+        <div class="hero-card hero-gradient">
+          <div class="hero-orb hero-orb-1" aria-hidden="true"></div>
+          <div class="hero-orb hero-orb-2" aria-hidden="true"></div>
+
           <div class="hero-card-body">
             <div class="goal-ring-wrap">
               <svg class="goal-ring" viewBox="0 0 100 100" aria-hidden="true">
@@ -275,25 +289,115 @@
               </div>
             </div>
             <div class="hero-copy">
-              <p class="eyebrow">Daily Goal</p>
-              <h2 id="hero-heading">Ready to sharpen your spelling?</h2>
+              <p class="eyebrow">Daily Progress</p>
               <p class="hero-sub" id="hero-sub">90 curated exam &amp; academic words waiting.</p>
+              <div class="hero-mini-metrics">
+                <span class="hero-metric"><strong id="home-today-correct">0</strong> correct</span>
+                <span class="hero-dot-sep">·</span>
+                <span class="hero-metric"><strong id="home-today-pct">0%</strong> goal</span>
+                <span class="hero-dot-sep">·</span>
+                <span class="hero-metric"><strong id="home-streak-mini">0</strong>d streak</span>
+              </div>
             </div>
           </div>
+
+          <!-- 7-Day Activity Strip -->
+          <div class="week-strip" id="home-week-dots" aria-label="Last 7 days progress">
+            <!-- Populated by JS -->
+          </div>
+
           <div class="hero-actions">
-            <button class="btn btn-primary btn-block" id="btn-start-daily">
+            <button class="btn btn-hero-primary btn-block" id="btn-start-daily" type="button">
               <svg class="icon-sm" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <polygon points="6 4 20 12 6 20 6 4"/>
               </svg>
               <span id="btn-start-daily-label">Start Listen &amp; Spell</span>
             </button>
-            <button class="btn btn-soft hidden" id="btn-review-weak">
+            <button class="btn btn-hero-soft hidden" id="btn-review-weak" type="button">
               Review Weak (<span id="weak-count-home">0</span>)
             </button>
           </div>
         </div>
 
-        <!-- Quick Focus Row -->
+        <!-- Focus Queues Row -->
+        <div class="focus-row" aria-label="Quick study queues">
+          <button class="focus-chip" id="btn-focus-due" type="button">
+            <span class="focus-icon f-indigo" aria-hidden="true">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
+              </svg>
+            </span>
+            <span class="focus-count" id="focus-due-count">0</span>
+            <span class="focus-label">Due Review</span>
+          </button>
+
+          <button class="focus-chip" id="btn-focus-weak" type="button">
+            <span class="focus-icon f-rose" aria-hidden="true">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                <line x1="12" y1="9" x2="12" y2="13"/>
+                <line x1="12" y1="17" x2="12.01" y2="17"/>
+              </svg>
+            </span>
+            <span class="focus-count" id="focus-weak-count">0</span>
+            <span class="focus-label">Weak Words</span>
+          </button>
+
+          <button class="focus-chip" id="btn-focus-saved" type="button">
+            <span class="focus-icon f-amber" aria-hidden="true">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+              </svg>
+            </span>
+            <span class="focus-count" id="focus-saved-count">0</span>
+            <span class="focus-label">Bookmarked</span>
+          </button>
+        </div>
+
+        <!-- Word of the Day Spotlight -->
+        <div class="wotd-card">
+          <div class="wotd-top">
+            <span class="wotd-badge">Word of the Day</span>
+            <button class="wotd-play" id="wotd-play" type="button" aria-label="Hear Word of the Day">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+              </svg>
+              Listen
+            </button>
+          </div>
+          <div class="wotd-main">
+            <div>
+              <div class="wotd-word-row">
+                <span class="wotd-word" id="wotd-word">accommodate</span>
+                <span class="wotd-pos" id="wotd-pos">verb</span>
+              </div>
+              <p class="wotd-phonetic" id="wotd-phonetic">/əˈkɑː.mə.deɪt/</p>
+            </div>
+            <button class="wotd-try-btn" id="wotd-practice" type="button">Spell →</button>
+          </div>
+          <p class="wotd-def" id="wotd-def">To provide lodging, space, or adapt to someone’s needs.</p>
+        </div>
+
+        <!-- Learning Categories Section -->
+        <div class="section-header">
+          <h3 class="section-title">Learning Categories</h3>
+          <span class="section-meta" id="deck-total-label">6 categories · 90 words</span>
+        </div>
+
+        <div class="home-cat-filters" id="home-cat-filters" role="group" aria-label="Filter categories">
+          <button type="button" class="filter-pill active" data-cat-filter="all">All</button>
+          <button type="button" class="filter-pill" data-cat-filter="active">In Progress</button>
+          <button type="button" class="filter-pill" data-cat-filter="new">Unstarted</button>
+          <button type="button" class="filter-pill" data-cat-filter="done">Completed</button>
+        </div>
+
+        <div class="deck-grid" id="deck-grid">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Overall Summary Row -->
         <div class="quick-stats-row">
           <div class="mini-stat">
             <span class="mini-stat-value" id="home-mastered">0</span>
@@ -304,18 +408,9 @@
             <span class="mini-stat-label">Accuracy</span>
           </div>
           <div class="mini-stat">
-            <span class="mini-stat-value" id="home-due">0</span>
-            <span class="mini-stat-label">Due Review</span>
+            <span class="mini-stat-value" id="home-clean-spells">0</span>
+            <span class="mini-stat-label">Clean Spells</span>
           </div>
-        </div>
-
-        <!-- Decks Section -->
-        <div class="section-header">
-          <h3 class="section-title">Word Decks</h3>
-          <span class="section-meta" id="deck-total-label">6 decks · 90 words</span>
-        </div>
-        <div class="deck-grid" id="deck-grid">
-          <!-- Populated by JS -->
         </div>
 
         <!-- Quick Tips Banner -->

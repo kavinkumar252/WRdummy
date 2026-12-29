@@ -25,6 +25,9 @@
   let deferredInstallPrompt = null;
   let toastTimer = null;
 
+  // Home category filter state
+  let homeCatFilter = 'all';
+
   // Word bank filter state
   let bankSearch = '';
   let bankStatus = 'all';
@@ -132,17 +135,45 @@
     $('streak-count').textContent = String(store.getStreak());
   }
 
+  function getWordOfTheDay() {
+    const dayIndex = Math.floor(Date.now() / 86400000) % words.length;
+    return words[dayIndex];
+  }
+
+  function getGreetingPrefix() {
+    const hr = new Date().getHours();
+    if (hr < 12) return 'Good morning';
+    if (hr < 17) return 'Good afternoon';
+    return 'Good evening';
+  }
+
   function renderHome() {
     renderTopBar();
     const settings = store.getSettings();
     const today = store.getTodayProgress();
     const counts = store.getCounts(words);
     const accuracy = store.getAccuracy();
+    const streak = store.getStreak();
+    const user = store.getUser();
+    const bookmarkedCount = words.filter((w) => store.getWordProgress(w.id).bookmarked).length;
 
-    // Goal ring
+    // Greeting & Avatar
+    const dateStr = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+    $('home-date-label').textContent = dateStr;
+    if (user && user.name) {
+      const first = user.name.trim().split(' ')[0];
+      $('hero-heading').textContent = `${getGreetingPrefix()}, ${first}`;
+      $('home-avatar-text').textContent = first.charAt(0).toUpperCase();
+    } else {
+      $('hero-heading').textContent = `${getGreetingPrefix()}, learner`;
+      $('home-avatar-text').textContent = 'S';
+    }
+
+    // Goal ring & daily metrics
     const done = today.practiced;
     const goal = settings.dailyGoal;
     const pct = Math.min(1, done / goal);
+    const pctInt = Math.round(pct * 100);
     const ring = $('goal-ring-fill');
     ring.style.strokeDasharray = String(RING_CIRCUMFERENCE);
     ring.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - pct));
@@ -150,24 +181,34 @@
 
     $('goal-done').textContent = String(done);
     $('goal-total').textContent = `/${goal}`;
+    $('home-today-correct').textContent = String(today.correct);
+    $('home-today-pct').textContent = `${pctInt}%`;
+    $('home-streak-mini').textContent = String(streak);
 
     if (done === 0) {
-      const user = store.getUser();
-      $('hero-heading').textContent = user
-        ? `Welcome back, ${user.name.split(' ')[0]}!`
-        : 'Ready to sharpen your spelling?';
-      $('hero-sub').textContent = `${words.length} curated exam & academic words waiting.`;
+      $('hero-sub').textContent = `Goal: ${goal} words today · ${words.length} ready to spell.`;
       $('btn-start-daily-label').textContent = 'Start Listen & Spell';
     } else if (done < goal) {
       const left = goal - done;
-      $('hero-heading').textContent = `Nice pace — ${left} more to hit your goal.`;
-      $('hero-sub').textContent = `You’ve practiced ${done} word${done === 1 ? '' : 's'} today.`;
+      $('hero-sub').textContent = `${left} more word${left === 1 ? '' : 's'} to reach your daily target.`;
       $('btn-start-daily-label').textContent = 'Continue Practice';
     } else {
-      $('hero-heading').textContent = 'Daily goal achieved!';
-      $('hero-sub').textContent = 'Keep going or focus on a specific deck below.';
+      $('hero-sub').textContent = 'Daily goal complete — great consistency!';
       $('btn-start-daily-label').textContent = 'Practice Bonus Round';
     }
+
+    // 7-day dot strip inside hero card
+    const week = store.getLast7Days();
+    $('home-week-dots').innerHTML = week.map((d) => {
+      const active = d.practiced > 0;
+      const cls = `week-dot ${active ? 'done' : ''} ${d.isToday ? 'today' : ''}`;
+      return `
+        <div class="week-dot-col">
+          <span class="${cls}" title="${d.label}: ${d.practiced} word${d.practiced === 1 ? '' : 's'}">${active ? '✓' : d.label.charAt(0)}</span>
+          <span class="week-dot-lbl ${d.isToday ? 'today' : ''}">${d.label.slice(0, 2)}</span>
+        </div>
+      `;
+    }).join('');
 
     // Weak words CTA
     const weakBtn = $('btn-review-weak');
@@ -178,22 +219,55 @@
       weakBtn.classList.add('hidden');
     }
 
-    // Quick stats
+    // Focus Queue Cards
+    $('focus-due-count').textContent = String(counts.due);
+    $('focus-weak-count').textContent = String(counts.weak);
+    $('focus-saved-count').textContent = String(bookmarkedCount);
+
+    // Word of the Day spotlight
+    const wotd = getWordOfTheDay();
+    $('wotd-word').textContent = wotd.word;
+    $('wotd-pos').textContent = wotd.pos;
+    $('wotd-phonetic').textContent = wotd.phonetic;
+    $('wotd-def').textContent = wotd.definition;
+
+    // Overall Summary Row
     $('home-mastered').textContent = String(counts.mastered);
     $('home-accuracy').textContent = accuracy === null ? '—' : `${accuracy}%`;
-    $('home-due').textContent = String(counts.due);
+    $('home-clean-spells').textContent = String(store.state.totals.cleanSpells);
 
-    // Decks
-    $('deck-total-label').textContent = `${decks.length} decks · ${words.length} words`;
+    // Learning Categories with filter
+    $('deck-total-label').textContent = `${decks.length} categories · ${words.length} words`;
     const grid = $('deck-grid');
-    grid.innerHTML = decks.map((deck) => {
+
+    const enriched = decks.map((deck) => {
       const deckWords = words.filter((w) => w.deck === deck.id);
       const mastered = deckWords.filter((w) => store.getWordStatus(w.id) === 'mastered').length;
       const attempted = deckWords.filter((w) => store.getWordProgress(w.id).attempts > 0).length;
       const pctDeck = Math.round((mastered / deckWords.length) * 100);
-      return `
+      return { deck, total: deckWords.length, mastered, attempted, pctDeck };
+    });
+
+    const filteredDecks = enriched.filter(({ mastered, attempted, total }) => {
+      if (homeCatFilter === 'active') return attempted > 0 && mastered < total;
+      if (homeCatFilter === 'new') return attempted === 0;
+      if (homeCatFilter === 'done') return mastered === total;
+      return true;
+    });
+
+    if (!filteredDecks.length) {
+      const msg =
+        homeCatFilter === 'active' ? 'No categories in progress yet — tap any category to begin.' :
+        homeCatFilter === 'done' ? 'No completed categories yet. Keep practicing!' :
+        'Every category has been started!';
+      grid.innerHTML = `<div class="deck-empty">${msg}</div>`;
+    } else {
+      grid.innerHTML = filteredDecks.map(({ deck, total, mastered, attempted, pctDeck }) => `
         <button class="deck-card" data-deck="${deck.id}" type="button">
-          <div class="deck-icon" style="color:${deck.color}; background:${deck.bg};">${escapeHtml(deck.glyph)}</div>
+          <div class="deck-card-top">
+            <div class="deck-icon" style="color:${deck.color}; background:${deck.bg};">${escapeHtml(deck.glyph)}</div>
+            <span class="deck-count-pill">${total} words</span>
+          </div>
           <h4 class="deck-name">${escapeHtml(deck.name)}</h4>
           <p class="deck-desc">${escapeHtml(deck.description)}</p>
           <div class="deck-progress-wrap">
@@ -201,17 +275,17 @@
               <div class="deck-progress-fill" style="width:${pctDeck}%; background:${deck.color};"></div>
             </div>
             <div class="deck-progress-text">
-              <span>${mastered}/${deckWords.length} mastered</span>
-              <span>${attempted > 0 ? `${pctDeck}%` : 'New'}</span>
+              <span>${mastered}/${total} mastered</span>
+              <span>${mastered === total ? 'Done' : attempted > 0 ? `${pctDeck}%` : 'Start →'}</span>
             </div>
           </div>
         </button>
-      `;
-    }).join('');
+      `).join('');
 
-    grid.querySelectorAll('.deck-card').forEach((card) => {
-      card.addEventListener('click', () => startDeckSession(card.dataset.deck));
-    });
+      grid.querySelectorAll('.deck-card').forEach((card) => {
+        card.addEventListener('click', () => startDeckSession(card.dataset.deck));
+      });
+    }
 
     // Rotating tip by day of year
     const dayIdx = Math.floor(Date.now() / 86400000) % EXAM_TIPS.length;
@@ -852,8 +926,48 @@
     $('theme-toggle').addEventListener('click', toggleTheme);
 
     // Home actions
+    $('home-avatar-btn').addEventListener('click', () => switchTab('stats'));
     $('btn-start-daily').addEventListener('click', startSmartSession);
     $('btn-review-weak').addEventListener('click', startWeakSession);
+
+    $('btn-focus-due').addEventListener('click', () => {
+      const dueWords = words.filter((w) => store.isDue(w.id));
+      if (!dueWords.length) {
+        showToast('No words due for review right now!');
+        return;
+      }
+      beginSession(shuffle(dueWords).slice(0, 15), 'custom');
+    });
+
+    $('btn-focus-weak').addEventListener('click', startWeakSession);
+
+    $('btn-focus-saved').addEventListener('click', () => {
+      const saved = words.filter((w) => store.getWordProgress(w.id).bookmarked);
+      if (!saved.length) {
+        showToast('Bookmark words during practice or in the Word Bank.');
+        return;
+      }
+      beginSession(shuffle(saved).slice(0, 15), 'custom');
+    });
+
+    $('wotd-play').addEventListener('click', () => {
+      const wotd = getWordOfTheDay();
+      const ok = audio.speak(wotd.word, { accent: store.getSettings().accent, rate: 0.9 });
+      if (!ok) showToast('Speech synthesis unavailable in this browser.');
+    });
+
+    $('wotd-practice').addEventListener('click', () => {
+      beginSession([getWordOfTheDay()], 'custom');
+    });
+
+    document.querySelectorAll('#home-cat-filters [data-cat-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        homeCatFilter = btn.dataset.catFilter;
+        document.querySelectorAll('#home-cat-filters [data-cat-filter]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderHome();
+      });
+    });
 
     // Practice controls
     $('btn-exit-practice').addEventListener('click', exitPractice);
