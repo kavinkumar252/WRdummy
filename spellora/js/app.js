@@ -236,11 +236,47 @@
     $('home-accuracy').textContent = accuracy === null ? '—' : `${accuracy}%`;
     $('home-clean-spells').textContent = String(store.state.totals.cleanSpells);
 
-    // Learning Categories with filter
-    $('deck-total-label').textContent = `${decks.length} categories · ${words.length} words`;
+    // Skill Levels (Beginner / Intermediate / Advanced)
+    const levelDecks = decks.filter((d) => d.group === 'level');
+    const levelWordCount = levelDecks.reduce((sum, d) => sum + words.filter((w) => w.deck === d.id).length, 0);
+    $('level-total-label').textContent = `${levelDecks.length} levels · ${levelWordCount} words`;
+
+    const levelList = $('level-list');
+    levelList.innerHTML = levelDecks.map((deck) => {
+      const deckWords = words.filter((w) => w.deck === deck.id);
+      const mastered = deckWords.filter((w) => store.getWordStatus(w.id) === 'mastered').length;
+      const pctDeck = Math.round((mastered / deckWords.length) * 100);
+      return `
+        <button class="level-card" data-deck="${deck.id}" type="button">
+          <div class="level-badge" style="color:${deck.color}; background:${deck.bg};">${escapeHtml(deck.glyph)}</div>
+          <div class="level-body">
+            <div class="level-title-row">
+              <h4 class="level-name">${escapeHtml(deck.name)}</h4>
+              <span class="level-tag" style="color:${deck.color}; background:${deck.bg};">${escapeHtml(deck.level)}</span>
+            </div>
+            <p class="level-desc">${escapeHtml(deck.description)}</p>
+            <div class="level-progress-row">
+              <div class="level-progress-bar">
+                <div class="level-progress-fill" style="width:${pctDeck}%; background:${deck.color};"></div>
+              </div>
+              <span class="level-progress-text">${mastered}/${deckWords.length}</span>
+            </div>
+          </div>
+        </button>
+      `;
+    }).join('');
+
+    levelList.querySelectorAll('.level-card').forEach((card) => {
+      card.addEventListener('click', () => startDeckSession(card.dataset.deck));
+    });
+
+    // Topic Categories with filter
+    const topicDecks = decks.filter((d) => d.group !== 'level');
+    const topicWordCount = topicDecks.reduce((sum, d) => sum + words.filter((w) => w.deck === d.id).length, 0);
+    $('deck-total-label').textContent = `${topicDecks.length} categories · ${topicWordCount} words`;
     const grid = $('deck-grid');
 
-    const enriched = decks.map((deck) => {
+    const enriched = topicDecks.map((deck) => {
       const deckWords = words.filter((w) => w.deck === deck.id);
       const mastered = deckWords.filter((w) => store.getWordStatus(w.id) === 'mastered').length;
       const attempted = deckWords.filter((w) => store.getWordProgress(w.id).attempts > 0).length;

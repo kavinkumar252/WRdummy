@@ -8,7 +8,7 @@ A mobile-first Progressive Web App (PWA) for exam & academic English spelling pr
 - **Progressive Hints**: Optional **Definition**, **Sentence**, **Pattern**, and **Tip** hints — answering without hints earns **Clean Spell** mastery credit.
 - **Letter-by-Letter Diff**: Misspelled attempts show exact character-level alignment (matching, missing, and extra/wrong letters).
 - **Spaced Repetition & Auto-Retry**: Missed words return once later in the same session and are prioritized in future reviews.
-- **90 Curated Words across 6 Decks**: Common Demons, Academic Core, Silent Letters, Double Letters, Loanwords, and SAT / GRE Elite.
+- **135 Curated Words across 9 Categories**: 3 Skill Levels (**Beginner**, **Intermediate**, **Advanced**) plus 6 Topic Categories (Common Demons, Academic Core, Silent Letters, Double Letters, Loanwords, and SAT / GRE Elite).
 - **Word Bank**: Search, filter by status/deck, bookmark tricky words, tap to hear, and toggle **Hide words** to self-test.
 - **Daily Goal, Streak & Dark Mode**: Persistent local progress with a 7-day activity chart and deck mastery bars.
 

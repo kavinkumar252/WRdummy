@@ -1,10 +1,41 @@
 /* ============================================================
-   Spellora — Curated Exam & Academic Word Bank (90 words)
+   Spellora — Curated Exam & Academic Word Bank (135 words)
    ============================================================ */
 
 const SPELLORA_DECKS = [
   {
+    id: 'level-beginner',
+    group: 'level',
+    level: 'Easy',
+    name: 'Beginner',
+    glyph: '1',
+    color: '#15803D',
+    bg: 'rgba(21, 128, 61, 0.12)',
+    description: 'Essential everyday & foundational words'
+  },
+  {
+    id: 'level-intermediate',
+    group: 'level',
+    level: 'Medium',
+    name: 'Intermediate',
+    glyph: '2',
+    color: '#B45309',
+    bg: 'rgba(180, 83, 9, 0.12)',
+    description: 'Academic & commonly tricky spellings'
+  },
+  {
+    id: 'level-advanced',
+    group: 'level',
+    level: 'Hard',
+    name: 'Advanced',
+    glyph: '3',
+    color: '#7C3AED',
+    bg: 'rgba(124, 58, 237, 0.12)',
+    description: 'High-stakes exam & competition words'
+  },
+  {
     id: 'demons',
+    group: 'topic',
     name: 'Common Demons',
     glyph: '!',
     color: '#3B4CCA',
@@ -605,5 +636,283 @@ const SPELLORA_WORDS = [
     definition: 'An expert judge in matters of taste, art, or food.',
     sentence: 'A lifelong _____ of jazz curated the festival lineup.',
     tip: 'Double N, double S, and French ending -eur: co-NN-oi-SS-eur.'
+  },
+
+  // ---------- BEGINNER LEVEL (15) ----------
+  {
+    id: 'believe', deck: 'level-beginner', word: 'believe', phonetic: '/bɪˈliːv/', pos: 'verb', difficulty: 'Easy',
+    definition: 'To accept something as true, real, or trustworthy.',
+    sentence: 'Many researchers _____ the new method saves hours of testing.',
+    tip: 'Never be-LIE-ve a lie — spot the word “lie” inside it.'
+  },
+  {
+    id: 'friend', deck: 'level-beginner', word: 'friend', phonetic: '/frend/', pos: 'noun', difficulty: 'Easy',
+    definition: 'A person whom one knows well and shares mutual affection with.',
+    sentence: 'My closest _____ helped me prepare flashcards for the quiz.',
+    tip: 'A friend stays to the “end”: fri-END.'
+  },
+  {
+    id: 'calendar', deck: 'level-beginner', word: 'calendar', phonetic: '/ˈkæl.ən.dər/', pos: 'noun', difficulty: 'Easy',
+    definition: 'A chart or system showing days, weeks, and months of the year.',
+    sentence: 'Mark every exam date clearly on your wall _____.',
+    tip: 'Ends in -AR (not -ER): cal-en-DAR.'
+  },
+  {
+    id: 'library', deck: 'level-beginner', word: 'library', phonetic: '/ˈlaɪ.brer.i/', pos: 'noun', difficulty: 'Easy',
+    definition: 'A building or collection holding books and study resources.',
+    sentence: 'We studied quietly inside the university _____ until closing.',
+    tip: 'Keep the first R: li-BR-ary (don’t say “liberry”).'
+  },
+  {
+    id: 'february', deck: 'level-beginner', word: 'february', phonetic: '/ˈfeb.ru.er.i/', pos: 'noun', difficulty: 'Easy',
+    definition: 'The second month of the year, with 28 or 29 days.',
+    sentence: 'Winter scholarships are usually announced in early _____.',
+    tip: 'Don’t forget the silent/soft first R: Feb-RU-ary.'
+  },
+  {
+    id: 'bicycle', deck: 'level-beginner', word: 'bicycle', phonetic: '/ˈbaɪ.sə.kəl/', pos: 'noun', difficulty: 'Easy',
+    definition: 'A two-wheeled vehicle powered by pedals.',
+    sentence: 'She rides her _____ across campus every morning.',
+    tip: 'bi- (two) + cycle (wheel): I comes first, then Y.'
+  },
+  {
+    id: 'grammar', deck: 'level-beginner', word: 'grammar', phonetic: '/ˈɡræm.ər/', pos: 'noun', difficulty: 'Easy',
+    definition: 'The rules governing how words combine into sentences.',
+    sentence: 'Clear _____ makes essays easier to read and grade.',
+    tip: 'Ends in -AR (just like “calendar”), with double M.'
+  },
+  {
+    id: 'neighbor', deck: 'level-beginner', word: 'neighbor', phonetic: '/ˈneɪ.bər/', pos: 'noun', difficulty: 'Easy',
+    alternates: ['neighbour'],
+    definition: 'A person living next door or very close by.',
+    sentence: 'Our friendly _____ watered the garden while we traveled.',
+    tip: 'Starts with “neigh” (like a horse). US: neighbor · UK: neighbour.'
+  },
+  {
+    id: 'weather', deck: 'level-beginner', word: 'weather', phonetic: '/ˈweð.ər/', pos: 'noun', difficulty: 'Easy',
+    definition: 'The atmospheric conditions at a place and time, such as rain or sun.',
+    sentence: 'Heavy coastal _____ delayed the morning ferry.',
+    tip: 'Think “eat” inside w-EAT-her (unlike “whether”).'
+  },
+  {
+    id: 'knowledge', deck: 'level-beginner', word: 'knowledge', phonetic: '/ˈnɑː.lɪdʒ/', pos: 'noun', difficulty: 'Easy',
+    definition: 'Facts, information, and skills acquired through learning or experience.',
+    sentence: 'Daily practice steadily builds deep _____ of vocabulary.',
+    tip: 'Combine “know” + “ledge” (silent K and silent D).'
+  },
+  {
+    id: 'language', deck: 'level-beginner', word: 'language', phonetic: '/ˈlæŋ.ɡwɪdʒ/', pos: 'noun', difficulty: 'Easy',
+    definition: 'A structured system of spoken, signed, or written communication.',
+    sentence: 'Learning a second _____ strengthens memory and flexibility.',
+    tip: 'Remember the U after G: lan-GUA-ge.'
+  },
+  {
+    id: 'promise', deck: 'level-beginner', word: 'promise', phonetic: '/ˈprɑː.mɪs/', pos: 'noun', difficulty: 'Easy',
+    definition: 'A declaration or assurance that one will do something.',
+    sentence: 'He kept his _____ to finish the chapter before dinner.',
+    tip: 'Single M and single S, ending in silent E: pro-MISE.'
+  },
+  {
+    id: 'journey', deck: 'level-beginner', word: 'journey', phonetic: '/ˈdʒɝː.ni/', pos: 'noun', difficulty: 'Easy',
+    definition: 'An act of traveling from one place to another.',
+    sentence: 'The overnight train _____ crossed three mountain ranges.',
+    tip: 'Starts with “jour” (French for day) + ney.'
+  },
+  {
+    id: 'minute', deck: 'level-beginner', word: 'minute', phonetic: '/ˈmɪn.ɪt/', pos: 'noun', difficulty: 'Easy',
+    definition: 'A unit of time equal to sixty seconds.',
+    sentence: 'Review each misspelled word for at least one _____.',
+    tip: 'Watch the U before -te: min-U-te (also means “tiny”).'
+  },
+  {
+    id: 'because', deck: 'level-beginner', word: 'because', phonetic: '/bɪˈkɑːz/', pos: 'conjunction', difficulty: 'Easy',
+    definition: 'For the reason that; since.',
+    sentence: 'She passed with honors _____ she practiced steadily all term.',
+    tip: 'Big Elephants Can Always Understand Small Elephants!'
+  },
+
+  // ---------- INTERMEDIATE LEVEL (15) ----------
+  {
+    id: 'absence', deck: 'level-intermediate', word: 'absence', phonetic: '/ˈæb.səns/', pos: 'noun', difficulty: 'Medium',
+    definition: 'The state of being away from a place or person.',
+    sentence: 'His sudden _____ left the team short one presenter.',
+    tip: 'Remember the C before the final E: ab-SEN-ce (no double S).'
+  },
+  {
+    id: 'achieve', deck: 'level-intermediate', word: 'achieve', phonetic: '/əˈtʃiːv/', pos: 'verb', difficulty: 'Medium',
+    definition: 'To successfully reach a goal through effort or skill.',
+    sentence: 'Steady habits help students _____ consistent exam scores.',
+    tip: 'I before E: a-ch-I-E-ve.'
+  },
+  {
+    id: 'apparent', deck: 'level-intermediate', word: 'apparent', phonetic: '/əˈper.ənt/', pos: 'adjective', difficulty: 'Medium',
+    definition: 'Clearly visible or understood; obvious.',
+    sentence: 'It soon became _____ that the draft needed tighter citations.',
+    tip: 'Double P, then “ar-ent” (think “a parent” is obvious!).'
+  },
+  {
+    id: 'argument', deck: 'level-intermediate', word: 'argument', phonetic: '/ˈɑːrɡ.jə.mənt/', pos: 'noun', difficulty: 'Medium',
+    definition: 'A reasoned case or exchange of diverging viewpoints.',
+    sentence: 'The essay presented a persuasive _____ backed by survey data.',
+    tip: 'Drop the E from “argue” before adding -ment: argu-ment.'
+  },
+  {
+    id: 'category', deck: 'level-intermediate', word: 'category', phonetic: '/ˈkæt.ə.ɡɔːr.i/', pos: 'noun', difficulty: 'Medium',
+    definition: 'A class or division of things sharing particular traits.',
+    sentence: 'Sort each tricky word into its proper grammar _____.',
+    tip: 'Middle vowel is E: cat-E-gory (never “catagory”).'
+  },
+  {
+    id: 'changeable', deck: 'level-intermediate', word: 'changeable', phonetic: '/ˈtʃeɪn.dʒə.bəl/', pos: 'adjective', difficulty: 'Medium',
+    definition: 'Likely to shift or vary frequently.',
+    sentence: 'Mountain forecasts are notoriously _____ in spring.',
+    tip: 'KEEP the E after G to preserve the soft J sound: change-ABLE.'
+  },
+  {
+    id: 'disappear', deck: 'level-intermediate', word: 'disappear', phonetic: '/ˌdɪs.əˈpɪr/', pos: 'verb', difficulty: 'Medium',
+    definition: 'To cease to be visible or gradually vanish.',
+    sentence: 'Early morning mist tends to _____ once the sun rises.',
+    tip: 'dis- (single S) + appear (double P): dis-a-PP-ear.'
+  },
+  {
+    id: 'discipline', deck: 'level-intermediate', word: 'discipline', phonetic: '/ˈdɪs.ə.plɪn/', pos: 'noun', difficulty: 'Medium',
+    definition: 'Consistent self-control, or a branch of academic knowledge.',
+    sentence: 'Mastering spelling takes patience and daily _____.',
+    tip: 'Contains silent C right after S: dis-CI-pline.'
+  },
+  {
+    id: 'environment', deck: 'level-intermediate', word: 'environment', phonetic: '/ɪnˈvaɪ.rən.mənt/', pos: 'noun', difficulty: 'Medium',
+    definition: 'The surroundings or natural world in which organisms live.',
+    sentence: 'Policy makers must protect the coastal _____.',
+    tip: 'Keep the N before M: env-IRON-ment.'
+  },
+  {
+    id: 'foreign', deck: 'level-intermediate', word: 'foreign', phonetic: '/ˈfɔːr.ən/', pos: 'adjective', difficulty: 'Medium',
+    definition: 'Of, from, or relating to another country or language.',
+    sentence: 'Reading _____ newspapers introduces unusual loanwords.',
+    tip: 'Breaks the I-before-E rule: for-E-I-gn (silent G).'
+  },
+  {
+    id: 'government', deck: 'level-intermediate', word: 'government', phonetic: '/ˈɡʌv.ərn.mənt/', pos: 'noun', difficulty: 'Medium',
+    definition: 'The governing body of a nation, state, or community.',
+    sentence: 'The local _____ funded new public reading rooms.',
+    tip: 'Keep the N from “govern”: gover-N-ment.'
+  },
+  {
+    id: 'guarantee', deck: 'level-intermediate', word: 'guarantee', phonetic: '/ˌɡer.ənˈtiː/', pos: 'noun', difficulty: 'Medium',
+    definition: 'A formal promise ensuring quality or a specific outcome.',
+    sentence: 'No shortcut offers a _____ of effortless mastery.',
+    tip: 'Starts with GUA- and ends in double E: guar-an-tEE.'
+  },
+  {
+    id: 'immediately', deck: 'level-intermediate', word: 'immediately', phonetic: '/ɪˈmiː.di.ət.li/', pos: 'adverb', difficulty: 'Medium',
+    definition: 'At once; instantly and without delay.',
+    sentence: 'Review the letter comparison _____ after a mistake.',
+    tip: 'Double M, then “e-di-ate-ly” — keep the E before -ly.'
+  },
+  {
+    id: 'independent', deck: 'level-intermediate', word: 'independent', phonetic: '/ˌɪn.dɪˈpen.dənt/', pos: 'adjective', difficulty: 'Medium',
+    definition: 'Free from outside control; self-reliant.',
+    sentence: 'Auditors issued an _____ review of the annual budget.',
+    tip: 'All Es at the end — never -ant: in-de-pEnd-Ent.'
+  },
+  {
+    id: 'schedule', deck: 'level-intermediate', word: 'schedule', phonetic: '/ˈskedʒ.uːl/', pos: 'noun', difficulty: 'Medium',
+    definition: 'A plan for carrying out a process or list of intended events.',
+    sentence: 'Stick to a short ten-minute study _____ every evening.',
+    tip: 'Starts with SCH-, followed by -edule.'
+  },
+
+  // ---------- ADVANCED LEVEL (15) ----------
+  {
+    id: 'acquaintance', deck: 'level-advanced', word: 'acquaintance', phonetic: '/əˈkweɪn.təns/', pos: 'noun', difficulty: 'Hard',
+    definition: 'Someone known slightly, not yet a close friend.',
+    sentence: 'She greeted a former _____ across the conference hall.',
+    tip: 'Starts with ACQ-, then “uaint” + “ance”.'
+  },
+  {
+    id: 'amateur', deck: 'level-advanced', word: 'amateur', phonetic: '/ˈæm.ə.tʃər/', pos: 'noun', difficulty: 'Hard',
+    definition: 'A person pursuing an activity as a hobby rather than a profession.',
+    sentence: 'The _____ astronomer photographed the lunar eclipse from her roof.',
+    tip: 'French ending -eur (not -ure): ama-tEUR.'
+  },
+  {
+    id: 'camaraderie', deck: 'level-advanced', word: 'camaraderie', phonetic: '/ˌkɑː.məˈrɑː.dər.i/', pos: 'noun', difficulty: 'Hard',
+    definition: 'Mutual trust and friendship among people who spend time together.',
+    sentence: 'Months of rehearsals built genuine _____ across the orchestra.',
+    tip: 'Three As in a row: c-A-m-A-r-A-derie (ends in -ie).'
+  },
+  {
+    id: 'camouflage', deck: 'level-advanced', word: 'camouflage', phonetic: '/ˈkæm.ə.flɑːʒ/', pos: 'noun', difficulty: 'Hard',
+    definition: 'Coloring or disguise helping something blend into its surroundings.',
+    sentence: 'The owl’s speckled feathers serve as natural _____.',
+    tip: 'Watch the middle -ou-: cam-OU-flage.'
+  },
+  {
+    id: 'capricious', deck: 'level-advanced', word: 'capricious', phonetic: '/kəˈprɪʃ.əs/', pos: 'adjective', difficulty: 'Hard',
+    definition: 'Given to sudden and unaccountable changes of mood or behavior.',
+    sentence: 'Sailors prepared cautiously for _____ autumn winds.',
+    tip: 'capri- + cious (C before I makes the “sh” sound).'
+  },
+  {
+    id: 'chrysanthemum', deck: 'level-advanced', word: 'chrysanthemum', phonetic: '/krɪˈsæn.θə.məm/', pos: 'noun', difficulty: 'Hard',
+    definition: 'A bright flowering plant of the daisy family, common in autumn.',
+    sentence: 'A potted yellow _____ brightened the library desk.',
+    tip: 'chrys- (Greek for gold, with Y) + an- + the- + mum.'
+  },
+  {
+    id: 'deleterious', deck: 'level-advanced', word: 'deleterious', phonetic: '/ˌdel.əˈtɪr.i.əs/', pos: 'adjective', difficulty: 'Hard',
+    definition: 'Causing harm or damage, often gradually.',
+    sentence: 'Chronic sleep deprivation has _____ effects on concentration.',
+    tip: 'de-LE-te-rious: remember “delete” at the start.'
+  },
+  {
+    id: 'effervescent', deck: 'level-advanced', word: 'effervescent', phonetic: '/ˌef.ərˈves.ənt/', pos: 'adjective', difficulty: 'Hard',
+    definition: 'Giving off bubbles; vivacious and enthusiastic.',
+    sentence: 'Her _____ energy lifted the entire seminar room.',
+    tip: 'Double F, and -scent at the end: e-FF-erve-SC-ent.'
+  },
+  {
+    id: 'fluorescent', deck: 'level-advanced', word: 'fluorescent', phonetic: '/flʊˈres.ənt/', pos: 'adjective', difficulty: 'Hard',
+    definition: 'Emitting bright light when stimulated by radiation or electricity.',
+    sentence: 'Cold _____ tubes hummed overhead in the laboratory.',
+    tip: 'UO (not OU, NOT flour!): fl-UO-re-SC-ent.'
+  },
+  {
+    id: 'hemorrhage', deck: 'level-advanced', word: 'hemorrhage', phonetic: '/ˈhem.ər.ɪdʒ/', pos: 'noun', difficulty: 'Hard',
+    alternates: ['haemorrhage'],
+    definition: 'Heavy or uncontrolled bleeding, or a severe sudden loss.',
+    sentence: 'Quick intervention stopped the sudden _____ in time.',
+    tip: 'Double R followed by silent H: hemo-RRH-age (UK: haemo-).'
+  },
+  {
+    id: 'idiosyncrasy', deck: 'level-advanced', word: 'idiosyncrasy', phonetic: '/ˌɪd.i.oʊˈsɪŋ.krə.si/', pos: 'noun', difficulty: 'Hard',
+    definition: 'A distinctive or quirky habit peculiar to an individual.',
+    sentence: 'Writing outlines in green ink was her harmless _____.',
+    tip: 'Ends in -asy (NOT -acy!): idio-syn-cr-ASY.'
+  },
+  {
+    id: 'insouciant', deck: 'level-advanced', word: 'insouciant', phonetic: '/ɪnˈsuː.si.ənt/', pos: 'adjective', difficulty: 'Hard',
+    definition: 'Showing a casual lack of concern; carefree.',
+    sentence: 'With an _____ shrug, he moved past the unexpected delay.',
+    tip: 'French origin: in- + sou- + ci- + ant.'
+  },
+  {
+    id: 'mischievous', deck: 'level-advanced', word: 'mischievous', phonetic: '/ˈmɪs.tʃə.vəs/', pos: 'adjective', difficulty: 'Hard',
+    definition: 'Playfully causing minor trouble or teasing.',
+    sentence: 'A _____ grin hinted that she knew the puzzle answer.',
+    tip: 'NO I after V! mis-chie-VOUS (only 3 syllables).'
+  },
+  {
+    id: 'surveillance', deck: 'level-advanced', word: 'surveillance', phonetic: '/sərˈveɪ.ləns/', pos: 'noun', difficulty: 'Hard',
+    definition: 'Close observation, especially of a suspected person or area.',
+    sentence: 'Airport security relies on continuous camera _____.',
+    tip: 'sur- + VEIL + double L + ance (I before E in “veil” is reversed: E-I!).'
+  },
+  {
+    id: 'verisimilitude', deck: 'level-advanced', word: 'verisimilitude', phonetic: '/ˌver.ə.səˈmɪl.ə.tuːd/', pos: 'noun', difficulty: 'Hard',
+    definition: 'The appearance or quality of being true or real.',
+    sentence: 'Historical details gave the novel remarkable _____.',
+    tip: 'veri- (truth) + simil- (similar) + itude.'
   }
 ];
