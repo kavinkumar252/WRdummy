@@ -314,7 +314,7 @@
               <span id="btn-start-daily-label">Start Listen &amp; Spell</span>
             </button>
             <div class="hero-secondary-row">
-              <button class="btn btn-hero-soft" id="btn-start-missing" type="button">
+              <button class="btn btn-hero-soft btn-hero-compact" id="btn-start-missing" type="button">
                 <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <rect x="3" y="5" width="18" height="14" rx="2"/>
                   <line x1="7" y1="15" x2="11" y2="15"/>
@@ -322,7 +322,7 @@
                 </svg>
                 Missing
               </button>
-              <button class="btn btn-hero-soft" id="btn-start-scramble" type="button">
+              <button class="btn btn-hero-soft btn-hero-compact" id="btn-start-scramble" type="button">
                 <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <polyline points="16 3 21 3 21 8"/>
                   <line x1="4" y1="20" x2="21" y2="3"/>
@@ -332,10 +332,18 @@
                 </svg>
                 Scramble
               </button>
-              <button class="btn btn-hero-soft hidden" id="btn-review-weak" type="button">
-                Weak (<span id="weak-count-home">0</span>)
+              <button class="btn btn-hero-soft btn-hero-compact" id="btn-start-quiz" type="button">
+                <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"/>
+                  <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                  <line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+                Quiz (4)
               </button>
             </div>
+            <button class="btn btn-hero-soft btn-block hidden" id="btn-review-weak" type="button">
+              Review Weak Words (<span id="weak-count-home">0</span>)
+            </button>
           </div>
         </div>
 
@@ -580,6 +588,9 @@
           <button type="button" class="mode-tab" role="tab" aria-selected="false" id="mode-tab-scramble" data-exercise-mode="scramble">
             Scramble
           </button>
+          <button type="button" class="mode-tab" role="tab" aria-selected="false" id="mode-tab-quiz" data-exercise-mode="quiz">
+            Quiz
+          </button>
         </div>
 
         <!-- Active Question Card -->
@@ -700,6 +711,17 @@
               <button type="button" class="btn btn-primary btn-block" id="btn-check-scramble">Check Word</button>
               <button type="button" class="btn btn-ghost" id="btn-skip-scramble">I don't know — Reveal</button>
             </div>
+          </div>
+
+          <!-- Multiple-Choice Quiz (4 Options) -->
+          <div class="quiz-box hidden" id="quiz-box">
+            <div class="missing-clue">
+              <span class="missing-pos" id="quiz-pos">verb</span>
+              <p class="missing-def" id="quiz-def"></p>
+            </div>
+            <p class="missing-instruction">Choose the correct spelling (A–D or 1–4)</p>
+            <div class="quiz-options" id="quiz-options" role="group" aria-label="Four spelling options"></div>
+            <button type="button" class="btn btn-ghost btn-block" id="btn-skip-quiz">I don't know — Reveal</button>
           </div>
 
           <!-- Feedback Panel (shown after checking) -->

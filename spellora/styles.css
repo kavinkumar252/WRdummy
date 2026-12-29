@@ -706,12 +706,16 @@ select:focus-visible {
 }
 
 .hero-secondary-row {
-  display: flex;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
 }
 
-.hero-secondary-row .btn {
-  flex: 1;
+.btn-hero-compact {
+  padding: 9px 6px;
+  font-size: 12.5px;
+  gap: 4px;
+  white-space: nowrap;
 }
 
 .btn-hero-primary {
@@ -3665,7 +3669,7 @@ select:focus-visible {
 /* ============ Practice Mode Switcher & Missing Letters ============ */
 .mode-switcher {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 4px;
   padding: 4px;
   background: var(--surface);
@@ -3941,4 +3945,102 @@ select:focus-visible {
     height: 38px;
     font-size: 16px;
   }
+}
+
+/* ============ Multiple-Choice Quiz (4 Options) ============ */
+.quiz-box {
+  margin-top: 14px;
+}
+
+.quiz-options {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-bottom: 10px;
+}
+
+.quiz-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
+  text-align: left;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.quiz-option:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.quiz-option:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.quiz-opt-key {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--surface-alt);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.quiz-opt-text {
+  font-family: var(--font-serif);
+  font-size: 17.5px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: 0.01em;
+  flex: 1;
+}
+
+.quiz-opt-mark {
+  font-size: 16px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.quiz-option.correct {
+  background: var(--success-soft);
+  border-color: var(--success);
+}
+
+.quiz-option.correct .quiz-opt-key {
+  background: var(--success);
+  color: #FFFFFF;
+}
+
+.quiz-option.correct .quiz-opt-text,
+.quiz-option.correct .quiz-opt-mark {
+  color: var(--success);
+}
+
+.quiz-option.wrong {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+}
+
+.quiz-option.wrong .quiz-opt-key {
+  background: var(--danger);
+  color: #FFFFFF;
+}
+
+.quiz-option.wrong .quiz-opt-text,
+.quiz-option.wrong .quiz-opt-mark {
+  color: var(--danger);
+}
+
+.quiz-option:disabled {
+  cursor: default;
 }

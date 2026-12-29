@@ -45,7 +45,7 @@
   let bankPlayAllTimer = null;
 
   // Practice session state
-  let exerciseMode = 'listen'; // 'listen' | 'missing' | 'scramble'
+  let exerciseMode = 'listen'; // 'listen' | 'missing' | 'scramble' | 'quiz'
   let session = {
     active: false,
     mode: 'smart',      // 'smart' | 'deck' | 'weak' | 'custom'
@@ -60,7 +60,9 @@
     currentItem: null,
     missingIndices: [],
     scrambleBank: [],   // [{ id, ch, used }]
-    scrambleSlots: []   // [null | { bankId, ch, hinted }]
+    scrambleSlots: [],  // [null | { bankId, ch, hinted }]
+    quizOptions: [],    // [string, string, string, string]
+    quizSelected: null  // string | null
   };
 
   // DOM helper
@@ -502,6 +504,7 @@
     const isListen = exerciseMode === 'listen';
     const isMissing = exerciseMode === 'missing';
     const isScramble = exerciseMode === 'scramble';
+    const isQuiz = exerciseMode === 'quiz';
 
     $('mode-tab-listen').classList.toggle('active', isListen);
     $('mode-tab-listen').setAttribute('aria-selected', String(isListen));
@@ -509,9 +512,143 @@
     $('mode-tab-missing').setAttribute('aria-selected', String(isMissing));
     $('mode-tab-scramble').classList.toggle('active', isScramble);
     $('mode-tab-scramble').setAttribute('aria-selected', String(isScramble));
+    $('mode-tab-quiz').classList.toggle('active', isQuiz);
+    $('mode-tab-quiz').setAttribute('aria-selected', String(isQuiz));
 
     $('hint-btn-pattern').classList.toggle('hidden', !isListen);
     $('hint-btn-definition').classList.toggle('hidden', !isListen);
+  }
+
+  // ============ Multiple-Choice Quiz (4 Realistic Options) ============
+  function generateSpellingOptions(wordObj) {
+    const target = wordObj.word.toLowerCase();
+    const blocked = new Set([
+      target,
+      ...(Array.isArray(wordObj.alternates) ? wordObj.alternates.map((a) => a.toLowerCase()) : [])
+    ]);
+    const candidates = new Set();
+    const add = (str) => {
+      const clean = str.toLowerCase();
+      if (clean && clean.length >= 2 && !blocked.has(clean) && clean !== target) {
+        candidates.add(clean);
+      }
+    };
+
+    // 1. Common suffix confusions
+    const suffixPairs = [
+      ['ence', 'ance'], ['ance', 'ence'],
+      ['ency', 'ancy'], ['able', 'ible'], ['ible', 'able'],
+      ['ery', 'ary'], ['ary', 'ery'], ['tion', 'sion'], ['sion', 'tion'],
+      ['ious', 'eous'], ['eous', 'ious'], ['ous', 'us'],
+      ['ment', 'mant'], ['ize', 'ise'], ['ar', 'er'], ['er', 'ar'],
+      ['or', 'er'], ['ant', 'ent'], ['ent', 'ant'], ['ie', 'ei'], ['ei', 'ie']
+    ];
+    for (const [from, to] of suffixPairs) {
+      if (target.endsWith(from)) {
+        add(target.slice(0, -from.length) + to);
+      }
+    }
+
+    // 2. Collapse doubled letters (e.g. accommodate -> acommodate / accomodate)
+    for (let i = 0; i < target.length - 1; i++) {
+      if (target[i] === target[i + 1]) {
+        add(target.slice(0, i) + target.slice(i + 1));
+      }
+    }
+
+    // 3. Double a single middle consonant (e.g. separate -> sepparate)
+    for (let i = 1; i < target.length - 2; i++) {
+      const ch = target[i];
+      if ('bcdfglmnprst'.includes(ch) && target[i - 1] !== ch && target[i + 1] !== ch) {
+        add(target.slice(0, i) + ch + target.slice(i));
+      }
+    }
+
+    // 4. Silent / tricky letter drop
+    const silentDrops = ['h', 'k', 'p', 'g', 'b', 'c', 't', 'w', 'm', 'n'];
+    for (let i = 0; i < target.length - 1; i++) {
+      if (silentDrops.includes(target[i]) && 'nrlshtmc'.includes(target[i + 1])) {
+        add(target.slice(0, i) + target.slice(i + 1));
+      }
+    }
+
+    // 5. Common ei/ie swap anywhere in the word
+    if (target.includes('ei')) add(target.replace('ei', 'ie'));
+    if (target.includes('ie')) add(target.replace('ie', 'ei'));
+
+    // 6. Middle vowel swaps (e<->a, i<->e, o<->u)
+    const vSwap = { a: 'e', e: 'a', i: 'e', o: 'u', u: 'o' };
+    for (let i = 1; i < target.length - 1; i++) {
+      if (vSwap[target[i]]) {
+        add(target.slice(0, i) + vSwap[target[i]] + target.slice(i + 1));
+      }
+    }
+
+    // 7. Adjacent transposition fallback
+    for (let i = 1; i < target.length - 2; i++) {
+      if (target[i] !== target[i + 1]) {
+        add(target.slice(0, i) + target[i + 1] + target[i] + target.slice(i + 2));
+      }
+    }
+
+    const distractors = shuffle(Array.from(candidates)).slice(0, 3);
+    // Guarantee exactly 3 distractors even for very short words
+    let padIdx = 0;
+    const extras = ['e', 'a', 'i', 's'];
+    while (distractors.length < 3) {
+      const fake = target + extras[padIdx % extras.length];
+      padIdx += 1;
+      if (!blocked.has(fake) && !distractors.includes(fake)) {
+        distractors.push(fake);
+      }
+    }
+
+    return shuffle([target, ...distractors]);
+  }
+
+  function initQuiz(w) {
+    session.quizOptions = generateSpellingOptions(w);
+    session.quizSelected = null;
+    $('quiz-pos').textContent = w.pos;
+    $('quiz-def').textContent = w.definition;
+    $('btn-skip-quiz').classList.remove('hidden');
+    renderQuizOptions(false);
+  }
+
+  function renderQuizOptions(revealed = false) {
+    const container = $('quiz-options');
+    const expected = session.currentItem ? session.currentItem.word.word.toLowerCase() : '';
+    const keys = ['A', 'B', 'C', 'D'];
+
+    container.innerHTML = session.quizOptions.map((opt, idx) => {
+      let cls = '';
+      let mark = '';
+      if (revealed) {
+        if (opt === expected) {
+          cls = 'correct';
+          mark = '✓';
+        } else if (opt === session.quizSelected) {
+          cls = 'wrong';
+          mark = '✕';
+        }
+      }
+      return `
+        <button type="button" class="quiz-option ${cls}" data-quiz-opt="${escapeHtml(opt)}" ${revealed ? 'disabled' : ''}>
+          <span class="quiz-opt-key">${keys[idx]}</span>
+          <span class="quiz-opt-text">${escapeHtml(opt)}</span>
+          <span class="quiz-opt-mark" aria-hidden="true">${mark}</span>
+        </button>
+      `;
+    }).join('');
+
+    if (!revealed) {
+      container.querySelectorAll('[data-quiz-opt]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          session.quizSelected = btn.dataset.quizOpt;
+          checkAnswer(false);
+        });
+      });
+    }
   }
 
   // ============ Word Scramble Helpers ============
@@ -795,9 +932,11 @@
     const isListen = exerciseMode === 'listen';
     const isMissing = exerciseMode === 'missing';
     const isScramble = exerciseMode === 'scramble';
+    const isQuiz = exerciseMode === 'quiz';
     $('spell-form').classList.toggle('hidden', !isListen);
     $('missing-letters-box').classList.toggle('hidden', !isMissing);
     $('scramble-box').classList.toggle('hidden', !isScramble);
+    $('quiz-box').classList.toggle('hidden', !isQuiz);
 
     if (isListen) {
       const input = $('spell-input');
@@ -810,8 +949,10 @@
       $('btn-check-missing').classList.remove('hidden');
       $('btn-reveal-letter').classList.remove('hidden');
       $('btn-skip-missing').classList.remove('hidden');
-    } else {
+    } else if (isScramble) {
       initScramble(w);
+    } else {
+      initQuiz(w);
     }
 
     // Scroll top
@@ -906,11 +1047,15 @@
     const w = item.word;
     const isMissingMode = exerciseMode === 'missing';
     const isScrambleMode = exerciseMode === 'scramble';
+    const isQuizMode = exerciseMode === 'quiz';
 
     let raw = '';
     let missingInputs = [];
 
-    if (isScrambleMode) {
+    if (isQuizMode) {
+      raw = skip ? '' : (session.quizSelected || '');
+      if (!skip && !raw) return;
+    } else if (isScrambleMode) {
       const anyEmpty = session.scrambleSlots.some((s) => s === null);
       if (!skip && anyEmpty) {
         const ansWrap = $('scramble-answer');
@@ -979,7 +1124,10 @@
     const usedHint = session.hintsUsed.size > 0;
     session.answered = true;
 
-    if (isScrambleMode) {
+    if (isQuizMode) {
+      renderQuizOptions(true);
+      $('btn-skip-quiz').classList.add('hidden');
+    } else if (isScrambleMode) {
       renderScramble(skip ? 'skip' : (isCorrect ? 'ok' : 'checked'));
       $('btn-check-scramble').classList.add('hidden');
       $('btn-skip-scramble').classList.add('hidden');
@@ -1675,8 +1823,12 @@
       exerciseMode = 'scramble';
       startSmartSession();
     });
+    $('btn-start-quiz').addEventListener('click', () => {
+      exerciseMode = 'quiz';
+      startSmartSession();
+    });
 
-    // Practice mode switcher & Missing Letters / Scramble controls
+    // Practice mode switcher & Missing Letters / Scramble / Quiz controls
     document.querySelectorAll('[data-exercise-mode]').forEach((tab) => {
       tab.addEventListener('click', () => setExerciseMode(tab.dataset.exerciseMode));
     });
@@ -1688,6 +1840,7 @@
     $('btn-scramble-shuffle').addEventListener('click', shuffleScrambleBank);
     $('btn-scramble-clear').addEventListener('click', clearScramble);
     $('btn-scramble-hint').addEventListener('click', hintScrambleLetter);
+    $('btn-skip-quiz').addEventListener('click', () => checkAnswer(true));
 
     // Alphabet view actions
     $('btn-alpha-say').addEventListener('click', () => {
@@ -1828,6 +1981,18 @@
       if (e.key === 'Enter' && session.answered && !$('feedback-panel').classList.contains('hidden')) {
         e.preventDefault();
         advanceWord();
+        return;
+      }
+      if (exerciseMode === 'quiz' && !session.answered) {
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        const map = { '1': 0, '2': 1, '3': 2, '4': 3, a: 0, b: 1, c: 2, d: 3 };
+        const idx = map[e.key.toLowerCase()];
+        if (idx !== undefined && session.quizOptions[idx]) {
+          e.preventDefault();
+          session.quizSelected = session.quizOptions[idx];
+          checkAnswer(false);
+        }
         return;
       }
       if (exerciseMode === 'scramble' && !session.answered) {
