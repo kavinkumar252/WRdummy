@@ -8,6 +8,7 @@ class SpelloraAudio {
     this.voices = [];
     this.audioCtx = null;
     this.speakingCallback = null;
+    this.activeButton = null;
 
     if (this.synth) {
       this.loadVoices();
@@ -37,7 +38,7 @@ class SpelloraAudio {
     );
     if (exact.length) {
       const preferred = exact.find((v) =>
-        /natural|neural|google|samantha|daniel|serena|kate|alex|microsoft/i.test(v.name)
+        /natural|neural|google|aria|guy|jenny|sonia|libby|samantha|daniel|serena|kate|alex|microsoft/i.test(v.name)
       );
       return preferred || exact[0];
     }
@@ -49,9 +50,28 @@ class SpelloraAudio {
     return anyEn[0] || null;
   }
 
+  getVoiceLabel(accent) {
+    if (!this.isSupported()) return 'Audio unavailable in this browser';
+    const voice = this.pickVoice(accent);
+    if (!voice) return `${accent === 'en-GB' ? 'UK' : 'US'} default system voice`;
+    return `${voice.name} (${voice.lang})`;
+  }
+
+  setActiveButton(btn, active) {
+    if (this.activeButton && this.activeButton !== btn) {
+      this.activeButton.classList.remove('is-speaking');
+      this.activeButton = null;
+    }
+    if (btn) {
+      btn.classList.toggle('is-speaking', active);
+      this.activeButton = active ? btn : null;
+    }
+  }
+
   stop() {
     const cb = this.speakingCallback;
     this.speakingCallback = null;
+    this.setActiveButton(null, false);
     if (this.synth) {
       try {
         this.synth.cancel();
@@ -64,7 +84,7 @@ class SpelloraAudio {
     }
   }
 
-  speak(text, { accent = 'en-US', rate = 0.92, onStateChange = null } = {}) {
+  speak(text, { accent = 'en-US', rate = 0.92, button = null, onStateChange = null } = {}) {
     if (!this.isSupported()) {
       return false;
     }
@@ -83,19 +103,35 @@ class SpelloraAudio {
     }
 
     utter.onstart = () => {
+      this.setActiveButton(button, true);
       if (onStateChange) onStateChange(true);
     };
     utter.onend = () => {
+      this.setActiveButton(button, false);
+      if (this.speakingCallback === onStateChange) {
+        this.speakingCallback = null;
+      }
       if (onStateChange) onStateChange(false);
     };
     utter.onerror = () => {
+      this.setActiveButton(button, false);
+      if (this.speakingCallback === onStateChange) {
+        this.speakingCallback = null;
+      }
       if (onStateChange) onStateChange(false);
     };
 
     try {
+      // Workaround for Chromium pausing speechSynthesis queues after idle
+      if (this.synth.paused) {
+        this.synth.resume();
+      }
       this.synth.speak(utter);
+      // Mark button active immediately for snappy visual feedback
+      this.setActiveButton(button, true);
       return true;
     } catch {
+      this.setActiveButton(button, false);
       if (onStateChange) onStateChange(false);
       return false;
     }

@@ -741,8 +741,16 @@
         </div>
 
         <div class="bank-summary">
-          <span id="bank-count">90 words</span>
-          <button class="text-link hidden" id="btn-practice-filtered">Practice these →</button>
+          <span id="bank-count">135 words</span>
+          <div class="bank-summary-actions">
+            <button class="chip-btn chip-btn-xs" id="btn-bank-play-all" type="button">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <polygon points="6 4 20 12 6 20 6 4"/>
+              </svg>
+              <span id="btn-bank-play-label">Play All</span>
+            </button>
+            <button class="text-link hidden" id="btn-practice-filtered">Practice →</button>
+          </div>
         </div>
 
         <div class="word-list" id="word-list">
@@ -798,12 +806,20 @@
           <div class="setting-row">
             <div>
               <p class="setting-name">Pronunciation accent</p>
-              <p class="setting-desc">Voice used for spoken words</p>
+              <p class="setting-desc" id="voice-status-label">Voice used for spoken words</p>
             </div>
             <div class="segmented" role="group" aria-label="Accent">
               <button class="seg-btn active" data-accent="en-US">US</button>
               <button class="seg-btn" data-accent="en-GB">UK</button>
             </div>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <p class="setting-name">Test pronunciation</p>
+              <p class="setting-desc">Hear a sample spelling word aloud</p>
+            </div>
+            <button class="btn btn-soft btn-sm" id="btn-test-voice" type="button">Test Audio</button>
           </div>
 
           <div class="setting-row">

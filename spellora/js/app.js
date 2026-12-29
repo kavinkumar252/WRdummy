@@ -41,6 +41,8 @@
   let bankDeck = 'all';
   let bankHideWords = false;
   let bankFilteredWords = [];
+  let bankPlayAllRunning = false;
+  let bankPlayAllTimer = null;
 
   // Practice session state
   let session = {
@@ -105,6 +107,7 @@
   function switchTab(tab) {
     currentTab = tab;
     stopAlphabetTour();
+    stopBankPlayAll();
     audio.stop();
 
     document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
@@ -756,12 +759,30 @@
 
     $('summary-words').innerHTML = items.map((r) => `
       <div class="sum-word-row">
-        <span class="sum-word-left">${escapeHtml(r.word.word)}</span>
+        <div class="sum-word-main">
+          <button type="button" class="sum-play-btn" data-sum-play="${r.word.id}" aria-label="Pronounce ${escapeHtml(r.word.word)}">
+            <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            </svg>
+          </button>
+          <span class="sum-word-left">${escapeHtml(r.word.word)}</span>
+        </div>
         <span class="sum-word-status ${r.firstTryCorrect ? 'ok' : 'miss'}">
           ${r.firstTryCorrect ? (r.usedHint ? 'Hint used' : 'Clean') : 'Missed'}
         </span>
       </div>
     `).join('');
+
+    $('summary-words').querySelectorAll('[data-sum-play]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const w = words.find((x) => x.id === btn.dataset.sumPlay);
+        if (w) {
+          const ok = audio.speak(w.word, { accent: store.getSettings().accent, rate: 0.9, button: btn });
+          if (!ok) showToast('Speech synthesis unavailable in this browser.');
+        }
+      });
+    });
 
     const missedWords = items.filter((r) => !r.firstTryCorrect).map((r) => r.word);
     const retryBtn = $('btn-retry-missed');
@@ -973,12 +994,68 @@
     return `“${escapeHtml(w.sentence).replace('_____', replacement)}”`;
   }
 
+  function stopBankPlayAll() {
+    bankPlayAllRunning = false;
+    clearTimeout(bankPlayAllTimer);
+    bankPlayAllTimer = null;
+    const lbl = $('btn-bank-play-label');
+    if (lbl) lbl.textContent = 'Play All';
+    document.querySelectorAll('.word-card.playing-now').forEach((el) => el.classList.remove('playing-now'));
+  }
+
+  function startBankPlayAll() {
+    if (!audio.isSupported()) {
+      showToast('Speech synthesis unavailable in this browser.');
+      return;
+    }
+    if (!bankFilteredWords.length) return;
+
+    bankPlayAllRunning = true;
+    $('btn-bank-play-label').textContent = 'Stop';
+    let idx = 0;
+
+    const playNext = () => {
+      if (!bankPlayAllRunning || idx >= bankFilteredWords.length) {
+        stopBankPlayAll();
+        return;
+      }
+      const currentIdx = idx;
+      let advanced = false;
+      const w = bankFilteredWords[currentIdx];
+
+      document.querySelectorAll('.word-card.playing-now').forEach((el) => el.classList.remove('playing-now'));
+      const card = document.querySelector(`[data-card-id="${w.id}"]`);
+      const playBtn = document.querySelector(`[data-play="${w.id}"]`);
+      if (card) {
+        card.classList.add('playing-now');
+        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      audio.speak(w.word, {
+        accent: store.getSettings().accent,
+        rate: 0.9,
+        button: playBtn,
+        onStateChange: (speaking) => {
+          if (!speaking && !advanced && bankPlayAllRunning) {
+            advanced = true;
+            idx = currentIdx + 1;
+            bankPlayAllTimer = setTimeout(playNext, 550);
+          }
+        }
+      });
+    };
+
+    playNext();
+  }
+
   function renderBank() {
+    stopBankPlayAll();
     bankFilteredWords = getFilteredBankWords();
     $('bank-count').textContent = `${bankFilteredWords.length} word${bankFilteredWords.length === 1 ? '' : 's'}`;
 
     const practiceFilteredBtn = $('btn-practice-filtered');
     practiceFilteredBtn.classList.toggle('hidden', bankFilteredWords.length === 0);
+    $('btn-bank-play-all').classList.toggle('hidden', bankFilteredWords.length === 0);
 
     const list = $('word-list');
     if (!bankFilteredWords.length) {
@@ -996,7 +1073,7 @@
         st === 'learning' ? 'Learning' : 'New';
 
       return `
-        <article class="word-card">
+        <article class="word-card" data-card-id="${w.id}">
           <div class="word-card-head">
             <button class="word-play-btn" data-play="${w.id}" type="button" aria-label="Pronounce ${escapeHtml(w.word)}">
               <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -1037,9 +1114,12 @@
             <div class="word-tags">
               <span class="status-dot-pill ${st}">${stLabel}</span>
               <span class="status-dot-pill">${escapeHtml(deck.name)}</span>
-              <span class="status-dot-pill">${escapeHtml(w.difficulty)}</span>
             </div>
-            <button class="word-tip-btn" data-tip-toggle="${w.id}" type="button">Tip</button>
+            <div class="word-foot-right">
+              <button class="word-mini-audio" data-play-slow="${w.id}" type="button" title="Hear slowly">Slow</button>
+              <button class="word-mini-audio" data-spell-word="${w.id}" type="button" title="Hear letters spelled aloud">Spell</button>
+              <button class="word-tip-btn" data-tip-toggle="${w.id}" type="button">Tip</button>
+            </div>
           </div>
 
           <div class="word-tip-box hidden" id="word-tip-${w.id}">
@@ -1051,17 +1131,45 @@
 
     list.querySelectorAll('[data-play]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        stopBankPlayAll();
         const w = words.find((x) => x.id === btn.dataset.play);
-        if (w) audio.speak(w.word, { accent: store.getSettings().accent, rate: 0.9 });
+        if (w) {
+          const ok = audio.speak(w.word, { accent: store.getSettings().accent, rate: 0.9, button: btn });
+          if (!ok) showToast('Speech synthesis unavailable in this browser.');
+        }
+      });
+    });
+
+    list.querySelectorAll('[data-play-slow]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        stopBankPlayAll();
+        const w = words.find((x) => x.id === btn.dataset.playSlow);
+        if (w) {
+          const ok = audio.speak(w.word, { accent: store.getSettings().accent, rate: 0.58, button: btn });
+          if (!ok) showToast('Speech synthesis unavailable in this browser.');
+        }
+      });
+    });
+
+    list.querySelectorAll('[data-spell-word]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        stopBankPlayAll();
+        const w = words.find((x) => x.id === btn.dataset.spellWord);
+        if (w) {
+          const ok = audio.spellAloud(w.word, { accent: store.getSettings().accent, button: btn });
+          if (!ok) showToast('Speech synthesis unavailable in this browser.');
+        }
       });
     });
 
     list.querySelectorAll('[data-play-sent]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        stopBankPlayAll();
         const w = words.find((x) => x.id === btn.dataset.playSent);
         if (w) {
           const full = w.sentence.replace('_____', w.word);
-          audio.speak(full, { accent: store.getSettings().accent, rate: 0.92 });
+          const ok = audio.speak(full, { accent: store.getSettings().accent, rate: 0.92, button: btn });
+          if (!ok) showToast('Speech synthesis unavailable in this browser.');
         }
       });
     });
@@ -1150,6 +1258,7 @@
     document.querySelectorAll('[data-accent]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.accent === settings.accent);
     });
+    $('voice-status-label').textContent = audio.getVoiceLabel(settings.accent);
     $('setting-daily-goal').value = String(settings.dailyGoal);
     $('setting-session-size').value = String(settings.sessionSize);
     $('setting-auto-speak').checked = settings.autoSpeak;
@@ -1248,7 +1357,7 @@
 
     $('wotd-play').addEventListener('click', () => {
       const wotd = getWordOfTheDay();
-      const ok = audio.speak(wotd.word, { accent: store.getSettings().accent, rate: 0.9 });
+      const ok = audio.speak(wotd.word, { accent: store.getSettings().accent, rate: 0.9, button: $('wotd-play') });
       if (!ok) showToast('Speech synthesis unavailable in this browser.');
     });
 
@@ -1358,14 +1467,30 @@
       }
     });
 
+    $('btn-bank-play-all').addEventListener('click', () => {
+      if (bankPlayAllRunning) {
+        stopBankPlayAll();
+        audio.stop();
+      } else {
+        startBankPlayAll();
+      }
+    });
+
     // Settings
     document.querySelectorAll('[data-accent]').forEach((btn) => {
       btn.addEventListener('click', () => {
         store.updateSetting('accent', btn.dataset.accent);
         document.querySelectorAll('[data-accent]').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
+        $('voice-status-label').textContent = audio.getVoiceLabel(btn.dataset.accent);
         showToast(`Accent set to ${btn.dataset.accent === 'en-GB' ? 'British (UK)' : 'American (US)'}`);
       });
+    });
+
+    $('btn-test-voice').addEventListener('click', () => {
+      const accent = store.getSettings().accent;
+      const ok = audio.speak('accommodate', { accent, rate: 0.9, button: $('btn-test-voice') });
+      if (!ok) showToast('Speech synthesis unavailable in this browser.');
     });
 
     $('setting-daily-goal').addEventListener('change', (e) => {
